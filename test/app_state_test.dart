@@ -5,6 +5,7 @@ import 'package:streaming_app/state/app_state.dart';
 /// Pruebas unitarias de AppState: la lógica de tokens, Mi lista y descargas,
 /// sin necesidad de abrir ninguna pantalla.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   // AppState usa SharedPreferences; en pruebas se simula con un
   // almacenamiento en memoria para no depender de un dispositivo real.
   setUp(() {
@@ -67,22 +68,29 @@ void main() {
     test('downloadContent marca el título como descargado', () async {
       final state = AppState();
       await state.load();
-      const titulo = 'Episodio 1';
+      const titulo = 'Cocardo y sus helados';
 
       expect(state.isDownloaded(titulo), false);
 
-      state.downloadContent(titulo);
+      await state.downloadContent(titulo);
       expect(state.isDownloaded(titulo), true);
       expect(state.downloads, contains(titulo));
+    });
+
+    test('un título sin video no se añade a las descargas', () async {
+      final state = AppState();
+      await state.load();
+      await expectLater(state.downloadContent('Stranger Things'), throwsStateError);
+      expect(state.downloads, isEmpty);
     });
 
     test('removeDownload quita el título de la lista', () async {
       final state = AppState();
       await state.load();
-      const titulo = 'Episodio 1';
+      const titulo = 'Cocardo y sus helados';
 
-      state.downloadContent(titulo);
-      state.removeDownload(titulo);
+      await state.downloadContent(titulo);
+      await state.removeDownload(titulo);
 
       expect(state.isDownloaded(titulo), false);
     });

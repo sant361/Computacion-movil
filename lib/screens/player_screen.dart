@@ -5,6 +5,7 @@ import 'package:video_player/video_player.dart';
 import '../data/catalog_item.dart';
 import '../playback/playback_support.dart';
 import '../playback/video_volume.dart';
+import '../playback/media.dart';
 import '../state/app_state.dart';
 import 'fullscreen_player_screen.dart';
 
@@ -141,13 +142,17 @@ class _PlayerScreenState extends State<PlayerScreen>
       return;
     }
     final generation = ++_generation;
-    final controller = widget.controllerFactory?.call(Uri.parse(source)) ??
-        (source.startsWith('assets/cocardo/')
-            ? VideoPlayerController.asset(source)
-            : VideoPlayerController.networkUrl(Uri.parse(source)));
-    _controller = controller;
-    controller.addListener(_onPlaybackChanged);
     try {
+      final controller = widget.controllerFactory?.call(Uri.parse(source)) ??
+          (source.startsWith('assets/cocardo/')
+              ? await bundledController(source, _playbackScope)
+              : VideoPlayerController.networkUrl(Uri.parse(source)));
+      if (!mounted || generation != _generation || _accessError != null) {
+        await controller.dispose();
+        return;
+      }
+      _controller = controller;
+      controller.addListener(_onPlaybackChanged);
       final saved = widget.trailer
           ? null
           : await appState.prepareWatchProgress(_progressKey);
@@ -163,7 +168,14 @@ class _PlayerScreenState extends State<PlayerScreen>
         _ready = true;
         _error = null;
       });
-      if (_accessError == null) await controller.play();
+      if (_accessError == null) {
+        try {
+          await controller.play();
+        } on PlatformException catch (error) {
+          if (!error.toString().toLowerCase().contains('notallowed')) rethrow;
+          await controller.pause();
+        }
+      }
     } catch (_) {
       if (mounted && generation == _generation) {
         setState(() => _error =
@@ -579,7 +591,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                             builder: (_, duration, __) =>
                                 DropdownButtonFormField<int>(
                                   key: ValueKey(duration?.inMinutes ?? 0),
-                                  value: duration?.inMinutes ?? 0,
+                                  initialValue: duration?.inMinutes ?? 0,
                                   decoration: const InputDecoration(
                                       labelText:
                                           'Detener reproducción después de'),

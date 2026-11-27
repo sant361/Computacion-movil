@@ -177,3 +177,7 @@ en el otro dispositivo. Comprueba también que un infantil no puede abrir un
 título restringido o gestionar perfiles, y que otra cuenta no ve esos datos.
 Las pruebas automatizadas usan almacenes y reproductor simulados, no cuentas
 reales ni descargas completas de archivos multimedia.
+
+### Publicar la versión móvil web
+
+Con la sesión de Firebase CLI del proyecto abierta, ejecuta `flutter build web --release --output=build/hosting-web` y después `firebase deploy --only hosting --project streaming-app-e0850`. El paso de preparación cifra los capítulos por bloques antes de publicarlos. Las claves se guardan en Firestore y se entregan a cuentas con correo verificado. Hosting excluye los MP4 originales. Las descargas se guardan en el dispositivo y se separan por cuenta y perfil.

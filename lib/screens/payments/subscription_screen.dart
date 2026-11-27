@@ -163,16 +163,37 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> _loadPhoto() async {
-    final saved = (await SharedPreferences.getInstance()).getString(_photoKey);
-    if (!mounted || saved == null) return;
+    final key = _photoKey, doc = _photoDocument();
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(key);
     try {
-      setState(() => _avatarBytes = base64Decode(saved));
-    } on FormatException {
-      // Una foto guardada inválida no debe impedir abrir los ajustes.
+      if (mounted && key == _photoKey && saved != null) setState(() => _avatarBytes = base64Decode(saved));
+      final revision = _photoRevision;
+      if (doc == null) return;
+      final snapshot = await doc.get();
+      if (!mounted || key != _photoKey || revision != _photoRevision) return;
+      final remote = snapshot.data()?['image'];
+      if (remote is Blob) {
+        setState(() => _avatarBytes = remote.bytes);
+        await prefs.setString(key, base64Encode(remote.bytes));
+      } else if (saved != null && _avatarBytes != null && _avatarBytes!.length <= 524288) {
+        await doc.set({'image': Blob(_avatarBytes!)});
+      }
+    } catch (_) {
+      // La copia local sigue disponible cuando no hay conexión.
     }
   }
 
+  int _photoRevision = 0;
+  DocumentReference<Map<String,dynamic>>? _photoDocument() {
+    final user = _user;
+    if (user == null) return null;
+    final profile = Uri.encodeComponent(appState.activeProfile ?? 'account');
+    return FirebaseFirestore.instance.collection('users').doc(user.uid).collection('photos').doc(profile);
+  }
+
   Future<void> _pickPhoto() async {
+    final key = _photoKey, doc = _photoDocument();
     try {
       final photo = await ImagePicker().pickImage(
         source: ImageSource.gallery,
@@ -182,10 +203,16 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       );
       if (photo == null) return;
       final bytes = await photo.readAsBytes();
-      if (bytes.isEmpty) return;
+      if (bytes.isEmpty || !mounted || key != _photoKey) return;
+      if (bytes.length > 524288) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Elige una foto más pequeña (máximo 512 KB).')));
+        return;
+      }
+      _photoRevision++;
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_photoKey, base64Encode(bytes));
-      if (mounted) setState(() => _avatarBytes = bytes);
+      await prefs.setString(key, base64Encode(bytes));
+      if (mounted && key == _photoKey) setState(() => _avatarBytes = bytes);
+      await doc?.set({'image': Blob(bytes)});
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

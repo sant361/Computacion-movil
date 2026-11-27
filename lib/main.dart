@@ -9,6 +9,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'firebase_options.dart';
+import 'playback/media.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'state/app_state.dart';
@@ -103,19 +104,15 @@ class _AppStartupState extends State<AppStartup> {
       await appState.logout();
     }
     if (appState.isLoggedIn) {
-      await appState.loadCatalogFromFirestore();
-      await appState.loadProfiles(Firebase.apps.isEmpty
-          ? 'local'
-          : FirebaseAuth.instance.currentUser?.uid ?? 'local');
-      await appState.loadParentalSettings(Firebase.apps.isEmpty
-          ? 'local'
-          : FirebaseAuth.instance.currentUser?.uid ?? 'local');
-      await appState.loadAdminStatus(Firebase.apps.isEmpty
-          ? 'local'
-          : FirebaseAuth.instance.currentUser?.uid ?? 'local');
-      if (Firebase.apps.isNotEmpty) {
-        final uid = FirebaseAuth.instance.currentUser?.uid;
-        if (uid != null) await appState.syncAccountSettings(uid);
+      final uid = user!.uid;
+      await appState.loadProfiles(uid);
+      await appState.loadParentalSettings(uid);
+      if (!mediaOffline) {
+        await Future.wait([
+          appState.loadCatalogFromFirestore(),
+          appState.loadAdminStatus(uid),
+          appState.syncAccountSettings(uid),
+        ]);
       }
     }
   }

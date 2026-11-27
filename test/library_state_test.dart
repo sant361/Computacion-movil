@@ -31,17 +31,17 @@ void main() {
   test('favoritos y valoraciones se separan por perfil y persisten', () async {
     final state = AppState();
     await state.loadProfiles('cuenta');
-    state.toggleMyList('Risas en el aire');
-    await state.setContentRating('Risas en el aire', true);
+    state.toggleMyList('The Office');
+    await state.setContentRating('The Office', true);
     await state.setActiveProfile('Luis');
     expect(state.myListTitles, isEmpty);
-    expect(state.ratingFor('Risas en el aire'), isNull);
+    expect(state.ratingFor('The Office'), isNull);
     await state.setActiveProfile('Ana');
-    expect(state.myListTitles, contains('Risas en el aire'));
-    expect(state.ratingFor('Risas en el aire'), isTrue);
+    expect(state.myListTitles, contains('The Office'));
+    expect(state.ratingFor('The Office'), isTrue);
     final restored = AppState();
     await restored.loadProfiles('cuenta');
-    expect(restored.myListTitles, contains('Risas en el aire'));
+    expect(restored.myListTitles, contains('The Office'));
     await restored.loadProfiles('otra');
     expect(restored.myListTitles, isEmpty);
     state.dispose();
@@ -51,10 +51,10 @@ void main() {
       () async {
     final state = AppState();
     await state.loadProfiles('cuenta');
-    await state.saveWatchProgress('Risas en el aire',
+    await state.saveWatchProgress('The Office',
         const Duration(seconds: 20), const Duration(seconds: 100),
         scope: state.playbackScope);
-    final item = state.catalogItem('Risas en el aire')!;
+    final item = state.catalogItem('The Office')!;
     expect(state.continueProgress(item), isNotNull);
     await state.removeFromContinueWatching(item.title);
     expect(state.continueProgress(item), isNull);

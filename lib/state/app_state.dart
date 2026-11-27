@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/catalog_item.dart';
 import '../data/fruti_series_catalog.dart';
 import '../services/account_settings_store.dart';
+import '../playback/media.dart';
 import '../services/progress_store.dart';
 import '../services/profile_store.dart';
 import '../services/catalog_store.dart';
@@ -169,6 +170,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<WatchProgress?> prepareWatchProgress(String title) async {
+    if (mediaOffline) return watchProgress(title);
     _ensureProgressSync();
     final first = _firstProgressSnapshot;
     if (!_syncReady && first != null) {
@@ -809,7 +811,7 @@ class AppState extends ChangeNotifier {
   static const _tokenBalanceKey = 'tokenBalance';
   static const _myListKey = 'myList';
   static const _isLoggedInKey = 'isLoggedIn';
-  static const _downloadsKey = 'downloads';
+  String get _downloadsKey => 'offlineTitles:$playbackScope';
   static const _languageCodeKey = 'languageCode';
   static const _supportedLanguages = {'es', 'en', 'fr'};
 
@@ -1028,11 +1030,15 @@ class AppState extends ChangeNotifier {
   bool isInMyList(String contentTitle) =>
       _currentFavorites.contains(contentTitle);
 
-  // Descargas: por simplicidad se marcan como completas al instante
-  // (la app no guarda archivos de video sin conexión).
-  final Set<String> _downloads = {};
-  List<String> get downloads => List.unmodifiable(_downloads);
-  bool isDownloaded(String contentTitle) => _downloads.contains(contentTitle);
+  final Set<String> _downloading = {};
+  List<String> get downloads => (_prefs?.getStringList(_downloadsKey) ?? [])
+      .where((title) => catalogItem(title) != null).toList();
+  bool isDownloaded(String title) => downloads.contains(title);
+  bool isDownloading(String title) => _downloading.contains('$playbackScope:$title');
+  List<String> _sources(CatalogItem item) => item.episodes.isEmpty
+      ? [item.videoUrl] : item.episodes.map((e) => e.videoUrl).toList();
+  bool canDownload(CatalogItem item) => _sources(item).every((source) =>
+      sampleCatalog.first.episodes.any((e) => source == e.videoUrl));
 
   /// Carga el estado guardado en el dispositivo. Llamar una vez al inicio,
   /// antes de runApp(), para que la app abra ya con los datos reales.
@@ -1050,12 +1056,6 @@ class AppState extends ChangeNotifier {
         ..clear()
         ..addAll(savedList);
     }
-    final savedDownloads = _prefs!.getStringList(_downloadsKey);
-    if (savedDownloads != null) {
-      _downloads
-        ..clear()
-        ..addAll(savedDownloads);
-    }
     notifyListeners();
   }
 
@@ -1063,19 +1063,43 @@ class AppState extends ChangeNotifier {
     final prefs = _prefs ??= await SharedPreferences.getInstance();
     await prefs.setInt(_tokenBalanceKey, _tokenBalance);
     await prefs.setStringList(_myListKey, _myList.toList());
-    await prefs.setStringList(_downloadsKey, _downloads.toList());
   }
 
-  void downloadContent(String contentTitle) {
-    _downloads.add(contentTitle);
+  Future<void> downloadContent(String title) async {
+    final item = catalogItem(title);
+    if (item == null || !canDownload(item)) throw StateError('Sin video para descargar');
+    final scope = playbackScope, key = _downloadsKey, task = '$scope:$title';
+    if (!_downloading.add(task)) return;
     notifyListeners();
-    _persist();
+    try {
+      final prefs = _prefs ??= await SharedPreferences.getInstance();
+      for (final source in _sources(item)) {
+        if (scope != playbackScope) throw StateError('El perfil cambió');
+        await saveMedia(source, scope);
+      }
+      final saved = {...?prefs.getStringList(key), title};
+      await prefs.setStringList(key, saved.toList());
+    } finally {
+      _downloading.remove(task);
+      notifyListeners();
+    }
   }
 
-  void removeDownload(String contentTitle) {
-    _downloads.remove(contentTitle);
+  Future<void> removeDownload(String title) async {
+    final item = catalogItem(title), scope = playbackScope, key = _downloadsKey;
+    final task = '$scope:$title';
+    if (item == null || !_downloading.add(task)) return;
     notifyListeners();
-    _persist();
+    try {
+      final prefs = _prefs ??= await SharedPreferences.getInstance();
+      await prefs.setStringList(key, (prefs.getStringList(key) ?? [])..remove(title));
+      for (final source in _sources(item)) {
+        await removeMedia(source, scope);
+      }
+    } finally {
+      _downloading.remove(task);
+      notifyListeners();
+    }
   }
 
   /// Marca la sesión como iniciada y lo recuerda en el dispositivo.
@@ -1089,6 +1113,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    resetMedia();
     _stopProgressSync();
     _stopProfileSync();
     _catalogTimer?.cancel();
@@ -1245,7 +1270,8 @@ class AppState extends ChangeNotifier {
   /// Agrega un contenido nuevo al catálogo (Firestore) y lo muestra de
   /// inmediato en Inicio y Búsqueda. Lanza un error si no se pudo guardar.
   List<CatalogItem> get adminCatalog =>
-      isAdmin ? List.unmodifiable(_catalog) : const [];
+      isAdmin ? List.unmodifiable(_catalog.where((item) =>
+        ![...sampleCatalog, ...frutiSeriesCatalog].any((entry) => entry.title == item.title))) : const [];
   CatalogItem? catalogItem(String key) {
     for (final item in catalog) {
       if (item.title == key ||

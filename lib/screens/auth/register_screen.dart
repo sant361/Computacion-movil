@@ -92,15 +92,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 EmailVerificationScreen(email: _emailController.text.trim())),
       );
     } on FirebaseAuthException catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => _errorMessage = accountCreated
             ? 'La cuenta ya existe. Inicia sesión para continuar con la verificación.'
             : _mensajeDeError(e));
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _errorMessage = accountCreated
             ? 'Cuenta creada. Inicia sesión para reintentar el guardado de tus datos.'
             : 'No se pudo completar el registro. Inténtalo de nuevo.');
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }

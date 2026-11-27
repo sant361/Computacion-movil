@@ -4,7 +4,6 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -31,14 +30,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   static const _surface = AppColors.surface;
   static const _accent = AppColors.accent;
   static const _red = AppColors.brand;
-  static const _demoAuthEnabled = bool.fromEnvironment('DEMO_AUTH_ENABLED');
 
   bool _autoRenew = true;
   bool _savingName = false;
   Uint8List? _avatarBytes;
 
   User? get _user =>
-      kIsWeb && _demoAuthEnabled ? null : FirebaseAuth.instance.currentUser;
+      FirebaseAuth.instance.currentUser;
 
   String get _photoKey =>
       'account_photo:${_user?.uid ?? 'local'}:${appState.activeProfile ?? 'account'}';
@@ -48,7 +46,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     if (name != null && name.isNotEmpty) return name;
     final email = _user?.email?.trim();
     if (email != null && email.isNotEmpty) return email;
-    return _demoAuthEnabled ? 'Usuario demo' : 'Correo no disponible';
+    return 'Correo no disponible';
   }
 
   Future<void> _editName() async {
@@ -225,7 +223,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> _signOut() async {
-    if (!(kIsWeb && _demoAuthEnabled)) await FirebaseAuth.instance.signOut();
+    await FirebaseAuth.instance.signOut();
     await appState.logout();
     if (!mounted) return;
     Navigator.pushAndRemoveUntil(

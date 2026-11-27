@@ -63,12 +63,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _errorMessage = null;
     });
 
+    bool accountCreated = false;
     try {
       final credential =
           await FirebaseAuth.instance.createUserWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
+      accountCreated = true;
       await credential.user?.updateDisplayName(_nameController.text.trim());
       final newUser = credential.user;
       if (newUser != null) {
@@ -85,7 +87,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 EmailVerificationScreen(email: _emailController.text.trim())),
       );
     } on FirebaseAuthException catch (e) {
-      setState(() => _errorMessage = _mensajeDeError(e));
+      if (mounted) setState(() => _errorMessage = accountCreated
+          ? 'La cuenta ya existe. Inicia sesión para continuar con la verificación.'
+          : _mensajeDeError(e));
+    } catch (_) {
+      if (mounted) setState(() => _errorMessage = accountCreated
+          ? 'Cuenta creada. Inicia sesión para reintentar el guardado de tus datos.'
+          : 'No se pudo completar el registro. Inténtalo de nuevo.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -104,6 +112,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             children: [
               TextFormField(
                 controller: _nameController,
+                maxLength: 200,
                 decoration:
                     InputDecoration(labelText: tr(context, 'Nombre completo')),
                 validator: (v) => (v == null || v.trim().isEmpty)

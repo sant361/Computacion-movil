@@ -4,7 +4,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_text.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'firebase_options.dart';
 import 'screens/auth/login_screen.dart';
@@ -66,12 +65,15 @@ class _AppStartupState extends State<AppStartup> {
   Future<void> _start() => Future<void>.sync(widget.initialize ?? _startup);
 
   Future<void> _startup() async {
-    if ((!kIsWeb || !const bool.fromEnvironment('DEMO_AUTH_ENABLED')) &&
-        Firebase.apps.isEmpty) {
+    if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp(
           options: DefaultFirebaseOptions.currentPlatform);
     }
     await appState.load();
+    final user = await FirebaseAuth.instance.authStateChanges().first;
+    if (appState.isLoggedIn && (user == null || !user.emailVerified)) {
+      await appState.logout();
+    }
     if (appState.isLoggedIn) {
       await appState.loadCatalogFromFirestore();
       await appState.loadProfiles(Firebase.apps.isEmpty

@@ -1,6 +1,5 @@
 import '../../l10n/app_text.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../../services/user_store.dart';
 import '../../state/app_state.dart';
@@ -22,13 +21,12 @@ class EmailVerificationScreen extends StatefulWidget {
 }
 
 class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
-  static const _demoAuthEnabled = bool.fromEnvironment('DEMO_AUTH_ENABLED');
 
   bool _checking = false;
   bool _resending = false;
 
   User? get _user =>
-      kIsWeb && _demoAuthEnabled ? null : FirebaseAuth.instance.currentUser;
+      FirebaseAuth.instance.currentUser;
 
   void _showMessage(String text) {
     if (!mounted) return;
@@ -66,6 +64,8 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
       );
     } on FirebaseAuthException {
       _showMessage('No se pudo comprobar la verificación. Intenta de nuevo.');
+    } catch (_) {
+      _showMessage('No se pudo guardar tu perfil. Comprueba tu conexión y vuelve a intentarlo.');
     } finally {
       if (mounted) setState(() => _checking = false);
     }

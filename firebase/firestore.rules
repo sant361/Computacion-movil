@@ -18,11 +18,11 @@ service cloud.firestore {
       allow delete: if admin();
     }
     match /users/{uid} {
-      allow read: if owner(uid);
+      allow get: if owner(uid);
       allow create, update: if owner(uid)
         && request.resource.data.keys().hasOnly(['name','email','createdAt','lastLoginAt'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 200
-        && request.resource.data.email is string && request.resource.data.email.size() <= 320;
+        && request.resource.data.email == request.auth.token.email;
       allow delete: if false;
     }
     match /subscriptions/{uid} {

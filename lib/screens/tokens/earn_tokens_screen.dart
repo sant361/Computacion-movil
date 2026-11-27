@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../../state/app_state.dart';
 import 'games_screen.dart';
@@ -21,7 +20,6 @@ class EarnTokensScreen extends StatefulWidget {
 class _EarnTokensScreenState extends State<EarnTokensScreen> {
   static const _adSeconds = 5;
   static const _reward = 50;
-  static const _demoAuthEnabled = bool.fromEnvironment('DEMO_AUTH_ENABLED');
 
   Timer? _timer;
   int _watchedToday = 0;
@@ -29,7 +27,7 @@ class _EarnTokensScreenState extends State<EarnTokensScreen> {
   bool _playing = false;
 
   String get _userId =>
-      (kIsWeb && _demoAuthEnabled ? null : FirebaseAuth.instance.currentUser?.uid) ?? 'local';
+      (FirebaseAuth.instance.currentUser?.uid) ?? 'local';
 
   bool get _limitReached => _watchedToday >= AppState.dailyAdLimit;
 

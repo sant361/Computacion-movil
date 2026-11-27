@@ -1,5 +1,4 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 /// Req. 7: doble autenticación (2FA) y cambio de contraseña.
@@ -14,7 +13,6 @@ class _SecurityScreenState extends State<SecurityScreen> {
   bool _twoFactorEnabled = true;
   String _method = 'app';
 
-  static const _demoAuthEnabled = bool.fromEnvironment('DEMO_AUTH_ENABLED');
 
   void _showMessage(String text) {
     if (!mounted) return;
@@ -24,7 +22,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
   /// Cambia la contraseña en Firebase: primero confirma la contraseña actual
   /// (reautenticación) y después guarda la nueva.
   Future<void> _changePassword() async {
-    final user = kIsWeb && _demoAuthEnabled ? null : FirebaseAuth.instance.currentUser;
+    final user = FirebaseAuth.instance.currentUser;
     final email = user?.email;
     if (user == null || email == null) {
       _showMessage('Inicia sesión con tu correo para cambiar la contraseña.');

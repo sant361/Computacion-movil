@@ -1,6 +1,5 @@
 import '../../l10n/app_text.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../../services/user_store.dart';
 import '../../widgets/primary_button.dart';
@@ -13,7 +12,6 @@ import '../admin/language_screen.dart';
 
 const _demoEmail = 'usuario_demo@correo.com';
 const _demoPassword = 'Demo1234';
-const _demoAuthEnabled = bool.fromEnvironment('DEMO_AUTH_ENABLED');
 
 /// Req. 1, 2, 3, 5: inicio de sesión real con Firebase Authentication.
 class LoginScreen extends StatefulWidget {
@@ -74,23 +72,6 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      if (kIsWeb && _demoAuthEnabled) {
-        if (_emailController.text.trim() != _demoEmail ||
-            _passwordController.text != _demoPassword) {
-          setState(() => _errorMessage = 'Correo o contraseña incorrectos.');
-          return;
-        }
-
-        await appState.login();
-        await appState.loadProfiles('local');
-        if (!mounted) return;
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
-        );
-        return;
-      }
-
       final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text,
@@ -125,7 +106,10 @@ class _LoginScreenState extends State<LoginScreen> {
         MaterialPageRoute(builder: (_) => const HomeScreen()),
       );
     } on FirebaseAuthException catch (e) {
-      setState(() => _errorMessage = _mensajeDeError(e));
+      if (mounted) setState(() => _errorMessage = _mensajeDeError(e));
+    } catch (_) {
+      if (mounted) setState(() => _errorMessage =
+          'No se pudo sincronizar tu cuenta. Comprueba la conexión y vuelve a entrar.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

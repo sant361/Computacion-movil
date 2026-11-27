@@ -27,6 +27,19 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email;
       allow delete: if false;
     }
+    match /mediaKeys/{id} {
+      allow get: if signedIn();
+    }
+    match /users/{uid}/photos/{profile} {
+      function validPhoto() {
+        return request.resource.data.keys().hasOnly(['image'])
+          && request.resource.data.image is bytes
+          && request.resource.data.image.size() > 0
+          && request.resource.data.image.size() <= 524288;
+      }
+      allow get: if owner(uid);
+      allow create, update: if owner(uid) && validPhoto();
+    }
     match /accountPlans/{uid} {
       allow get: if owner(uid);
       allow create: if owner(uid) && request.resource.data == {'plan': 'Free', 'status': 'Acceso gratuito'};

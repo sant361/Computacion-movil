@@ -55,6 +55,13 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="video_controls.js"></script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script src="offline_media.js"></script>
+  <script>
+    mediaReady.catch(() => false).finally(() => {
+      const script = document.createElement('script');
+      script.src = 'flutter_bootstrap.js';
+      document.body.appendChild(script);
+    });
+  </script>
 </body>
 </html>

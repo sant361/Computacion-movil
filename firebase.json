@@ -24,9 +24,11 @@
   },
   "hosting": {
     "public": "build/hosting-web",
+    "predeploy": ["node tool/prepare_hosting.cjs"],
     "ignore": [
       "**/.*",
-      "**/*.map"
+      "**/*.map",
+      "**/*.mp4"
     ],
     "rewrites": [
       {

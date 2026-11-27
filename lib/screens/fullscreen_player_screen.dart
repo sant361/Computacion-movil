@@ -113,7 +113,9 @@ class _FullscreenPlayerScreenState extends State<FullscreenPlayerScreen> {
     _hideControlsTimer?.cancel();
     if (!widget.fullscreen ||
         !widget.controller.value.isPlaying ||
-        _activeGesture != null) return;
+        _activeGesture != null) {
+      return;
+    }
     _hideControlsTimer = Timer(_controlsTimeout, () {
       if (mounted && widget.controller.value.isPlaying) {
         setState(() => _controlsVisible = false);

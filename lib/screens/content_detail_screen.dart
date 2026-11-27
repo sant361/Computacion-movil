@@ -159,20 +159,36 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                         : Icons.download_outlined),
                     label: Text(appState.isDownloaded(item.title)
                         ? 'En descargas'
-                        : 'Guardar en descargas'),
-                    onPressed: appState.isDownloaded(item.title)
+                        : appState.isDownloading(item.title)
+                            ? 'Descargando…'
+                            : 'Guardar en descargas'),
+                    onPressed: !appState.canDownload(item) ||
+                            appState.isDownloading(item.title) ||
+                            appState.isDownloaded(item.title)
                         ? null
-                        : () {
-                            appState.downloadContent(item.title);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                    content: Text('Agregado a Descargas.')));
+                        : () async {
+                            try {
+                              await appState.downloadContent(item.title);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content:
+                                            Text('Disponible sin conexión.')));
+                              }
+                            } catch (_) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content: Text(
+                                            'Descarga incompleta. Revisa la conexión y el espacio libre e inténtalo de nuevo.')));
+                              }
+                            }
                           },
                   ),
                   if (episodes.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     DropdownButtonFormField<int>(
-                        value: season,
+                        initialValue: season,
                         decoration:
                             const InputDecoration(labelText: 'Temporada'),
                         items: seasons

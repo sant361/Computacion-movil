@@ -12,5 +12,5 @@ bool changeVideoVolume(VideoPlayerController controller, double level) {
     FlutterError.reportError(
         FlutterErrorDetails(exception: error, stack: stack));
   }));
-  return applyWebVideoVolume(controller.playerId, level);
+  return applyWebVideoVolume(controller.dataSource, level);
 }

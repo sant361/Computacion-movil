@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 import '../data/catalog_item.dart';
@@ -36,6 +36,61 @@ String formatPlaybackTime(Duration duration) {
   final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
   final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
   return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
+}
+
+class PlaybackSeekBar extends StatefulWidget {
+  const PlaybackSeekBar({
+    super.key,
+    required this.controller,
+    required this.onSeek,
+  });
+
+  final VideoPlayerController controller;
+  final Future<void> Function(Duration position) onSeek;
+
+  @override
+  State<PlaybackSeekBar> createState() => _PlaybackSeekBarState();
+}
+
+class _PlaybackSeekBarState extends State<PlaybackSeekBar> {
+  double? _scrubPosition;
+  bool _resumeAfterScrub = false;
+
+  void _startScrubbing(double position) {
+    _resumeAfterScrub = widget.controller.value.isPlaying;
+    if (_resumeAfterScrub) unawaited(widget.controller.pause());
+    setState(() => _scrubPosition = position);
+  }
+
+  Future<void> _finishScrubbing(double position) async {
+    try {
+      await widget.onSeek(Duration(milliseconds: position.round()));
+    } finally {
+      if (_resumeAfterScrub && mounted && !widget.controller.value.isPlaying) {
+        await widget.controller.play();
+      }
+      if (mounted) setState(() => _scrubPosition = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final durationMs =
+        widget.controller.value.duration.inMilliseconds.toDouble();
+    if (durationMs <= 0) return const SizedBox(height: 32);
+
+    final positionMs = _scrubPosition ??
+        widget.controller.value.position.inMilliseconds.toDouble();
+    return Slider(
+      key: const ValueKey('playback-seek-slider'),
+      min: 0,
+      max: durationMs,
+      value: positionMs.clamp(0, durationMs).toDouble(),
+      onChangeStart: _startScrubbing,
+      onChanged: (value) => setState(() => _scrubPosition = value),
+      onChangeEnd: _finishScrubbing,
+    );
+  }
 }
 
 ClosedCaptionFile parseCaptionFile(String content) {

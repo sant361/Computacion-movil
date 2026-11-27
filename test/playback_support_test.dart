@@ -1,3 +1,5 @@
+import 'package:flutter/gestures.dart';
+import 'package:streaming_app/theme/web_page_transitions.dart';
 import 'dart:async';
 import 'package:video_player/video_player.dart' show VideoPlayer;
 import 'dart:convert';
@@ -18,6 +20,7 @@ class FakeVideoPlatform extends VideoPlayerPlatform {
   final sources = <int, DataSource>{};
   final events = <int, StreamController<VideoEvent>>{};
   final positions = <int, Duration>{};
+  final volumes = <int, double>{};
   final seeks = <Duration>[];
   @override
   Future<void> init() async {}
@@ -52,7 +55,10 @@ class FakeVideoPlatform extends VideoPlayerPlatform {
   @override
   Future<void> pause(int playerId) async {}
   @override
-  Future<void> setVolume(int playerId, double volume) async {}
+  Future<void> setVolume(int playerId, double volume) async {
+    volumes[playerId] = volume;
+  }
+
   @override
   Future<void> setPlaybackSpeed(int playerId, double speed) async {}
   @override
@@ -179,8 +185,8 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     await appState.loadProfiles('prueba-player');
-    await tester.pumpWidget(const MaterialApp(
-        home: PlayerScreen(contentTitle: 'The Office')));
+    await tester.pumpWidget(
+        const MaterialApp(home: PlayerScreen(contentTitle: 'The Office')));
     await tester.pumpAndSettle();
     expect(find.text('Este título todavía no tiene un video disponible.'),
         findsOneWidget);
@@ -239,6 +245,61 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await pumpPlayback(tester);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('avanza diez segundos sin reiniciar el video', (tester) async {
+    const item = CatalogItem(
+      id: 'seek',
+      title: 'Video para avanzar',
+      genre: 'Comedia',
+      year: 2026,
+      videoUrl: 'https://media.example/seek.mp4',
+    );
+    await seedPlayback(item);
+    final platform = FakeVideoPlatform();
+    VideoPlayerPlatform.instance = platform;
+    await tester.pumpWidget(
+      MaterialApp(home: PlayerScreen(contentTitle: item.title)),
+    );
+    await pumpPlayback(tester);
+
+    await tester.tap(find.byTooltip('Avanzar 10 segundos'));
+    await pumpPlayback(tester);
+
+    expect(platform.seeks, contains(const Duration(seconds: 10)));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpPlayback(tester);
+  });
+
+  testWidgets('la barra busca una sola vez al terminar de deslizar', (
+    tester,
+  ) async {
+    const item = CatalogItem(
+      id: 'scrub',
+      title: 'Video para deslizar',
+      genre: 'Comedia',
+      year: 2026,
+      videoUrl: 'https://media.example/scrub.mp4',
+    );
+    await seedPlayback(item);
+    final platform = FakeVideoPlatform();
+    VideoPlayerPlatform.instance = platform;
+    await tester.pumpWidget(
+      MaterialApp(home: PlayerScreen(contentTitle: item.title)),
+    );
+    await pumpPlayback(tester);
+
+    final sliderRect =
+        tester.getRect(find.byKey(const ValueKey('playback-seek-slider')));
+    await tester.tapAt(
+      Offset(sliderRect.left + sliderRect.width * 0.75, sliderRect.center.dy),
+    );
+    await pumpPlayback(tester);
+
+    expect(platform.seeks, hasLength(1));
+    expect(platform.seeks.single.inSeconds, greaterThan(10));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpPlayback(tester);
   });
 
   testWidgets('al terminar avanza una sola vez al siguiente episodio real',
@@ -336,26 +397,47 @@ void main() {
         year: 2026,
         videoUrl: 'https://media.example/movie.mp4');
     await seedPlayback(item);
-    VideoPlayerPlatform.instance = FakeVideoPlatform();
+    final platform = FakeVideoPlatform();
+    VideoPlayerPlatform.instance = platform;
     await tester
         .pumpWidget(MaterialApp(home: PlayerScreen(contentTitle: item.title)));
     await pumpPlayback(tester);
     final surface = tester.element(find.byType(VideoPlayer));
-    final controller = tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller;
+    final controller =
+        tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller;
     await tester.tap(find.byTooltip('Pantalla completa'));
     await tester.pumpAndSettle();
     expect(tester.element(find.byType(VideoPlayer)), same(surface));
     expect(controller.value.isPlaying, isTrue);
-    await tester.tap(find.byTooltip('Salir de pantalla completa'));
+    await tester.tap(find.byTooltip('Volver a pantalla normal'));
     await tester.pumpAndSettle();
-    expect(controller.value.isPlaying, isFalse);
-    await tester.tap(find.byTooltip('Reproducir'));
-    await tester.pump();
     expect(tester.element(find.byType(VideoPlayer)), same(surface));
     expect(controller.value.isPlaying, isTrue);
     await tester.tap(find.byTooltip('Pantalla completa'));
     await tester.pumpAndSettle();
     expect(find.byType(FullscreenPlayerScreen), findsOneWidget);
+    final volumeArea = tester
+        .getRect(find.byKey(const ValueKey('fullscreen-volume-gesture-area')));
+    await tester.dragFrom(volumeArea.center, const Offset(0, 100));
+    await tester.pump();
+    final reducedVolume = platform.volumes[1]!;
+    expect(reducedVolume, lessThan(1));
+    await tester.dragFrom(volumeArea.center, const Offset(0, -100));
+    await tester.pump();
+    expect(platform.volumes[1], greaterThan(reducedVolume));
+
+    final brightnessArea = tester.getRect(
+        find.byKey(const ValueKey('fullscreen-brightness-gesture-area')));
+    await tester.dragFrom(brightnessArea.center, const Offset(0, 180));
+    await tester.pump();
+    final overlay = find.descendant(
+        of: find.byType(FullscreenPlayerScreen),
+        matching: find.byType(ColoredBox));
+    expect(overlay, findsOneWidget);
+    await tester.dragFrom(brightnessArea.center, const Offset(0, -220));
+    await tester.pump();
+    expect(overlay, findsNothing);
+
     await appState.setActiveProfile('Luis');
     await tester.pumpAndSettle();
     expect(find.byType(FullscreenPlayerScreen), findsNothing);
@@ -364,5 +446,40 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await pumpPlayback(tester);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el gesto web desde el borde vuelve una sola pantalla',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(
+          pageTransitionsTheme: PageTransitionsTheme(builders: {
+        for (final platform in TargetPlatform.values)
+          platform: const WebPageTransitions(),
+      })),
+      home: Scaffold(
+          body: Builder(
+              builder: (context) => TextButton(
+                    child: const Text('Abrir otra pantalla'),
+                    onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const Scaffold(
+                              body: Center(child: Text('Detalle'))),
+                        )),
+                  ))),
+    ));
+    await tester.tap(find.text('Abrir otra pantalla'));
+    await tester.pumpAndSettle();
+    await tester.dragFrom(const Offset(250, 170), const Offset(125, 0),
+        kind: PointerDeviceKind.touch);
+    expect(find.text('Detalle'), findsOneWidget);
+    await tester.dragFrom(const Offset(20, 170), const Offset(0, 120),
+        kind: PointerDeviceKind.touch);
+    expect(find.text('Detalle'), findsOneWidget);
+    await tester.dragFrom(const Offset(20, 170), const Offset(125, 4),
+        kind: PointerDeviceKind.touch);
+    await tester.pumpAndSettle();
+    expect(find.text('Abrir otra pantalla'), findsOneWidget);
+    expect(find.text('Detalle'), findsNothing);
   });
 }

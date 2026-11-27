@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import 'web_page_transitions.dart';
 
 /// Paleta compartida por la interfaz, las portadas y el reproductor.
 abstract final class AppColors {
@@ -37,6 +40,12 @@ abstract final class AppTheme {
           const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w700)),
     );
     return base.copyWith(
+      pageTransitionsTheme: kIsWeb
+          ? PageTransitionsTheme(builders: {
+              for (final platform in TargetPlatform.values)
+                platform: const WebPageTransitions(),
+            })
+          : base.pageTransitionsTheme,
       scaffoldBackgroundColor: AppColors.background,
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,

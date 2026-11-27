@@ -31,12 +31,13 @@
 
   <title>streaming_app</title>
   <link rel="manifest" href="manifest.json">
-  <style>html, body { margin: 0; height: 100%; height: 100dvh; overflow-x: clip; }</style>
+  <style>html, body { margin: 0; height: 100%; height: 100dvh; overflow-x: clip; background: #07111f; overscroll-behavior-x: none; }</style>
   <script>
     new MutationObserver(records => {
       for (const record of records) for (const node of record.addedNodes) {
         if (node.nodeType !== 1) continue;
         for (const video of node.matches('video') ? [node] : node.querySelectorAll('video')) {
+          if (video.id.startsWith('videoElement-')) video.style.pointerEvents = 'none';
           video.setAttribute('playsinline', '');
           video.setAttribute('webkit-playsinline', '');
         }
@@ -53,6 +54,7 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script src="video_controls.js"></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

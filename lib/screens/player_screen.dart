@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import '../data/catalog_item.dart';
 import '../playback/playback_support.dart';
+import '../playback/video_volume.dart';
 import '../state/app_state.dart';
 import 'fullscreen_player_screen.dart';
 
@@ -36,6 +38,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   bool _completionHandled = false;
   bool _wasPlaying = false;
   bool _fullscreenOpen = false;
+  bool _seeking = false;
   bool _nextPending = false;
   bool _loadingCaptions = false;
   int _lastSavedSecond = -1;
@@ -139,7 +142,9 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
     final generation = ++_generation;
     final controller = widget.controllerFactory?.call(Uri.parse(source)) ??
-        (source.startsWith('assets/cocardo/') ? VideoPlayerController.asset(source) : VideoPlayerController.networkUrl(Uri.parse(source)));
+        (source.startsWith('assets/cocardo/')
+            ? VideoPlayerController.asset(source)
+            : VideoPlayerController.networkUrl(Uri.parse(source)));
     _controller = controller;
     controller.addListener(_onPlaybackChanged);
     try {
@@ -309,7 +314,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     final controller = _controller;
     if (!_canControl || controller == null) return;
     if (_fullscreenOpen) return;
-    ModalRoute.of(context)!.addLocalHistoryEntry(LocalHistoryEntry(onRemove: () {
+    ModalRoute.of(context)!
+        .addLocalHistoryEntry(LocalHistoryEntry(onRemove: () {
       if (!mounted) return;
       setState(() => _fullscreenOpen = false);
       if (_nextPending) {
@@ -320,17 +326,40 @@ class _PlayerScreenState extends State<PlayerScreen>
     setState(() => _fullscreenOpen = true);
   }
 
-  void _seekBy(Duration offset) {
-    final controller = _controller!;
-    final target = controller.value.position + offset;
-    controller.seekTo(Duration(
-        milliseconds: target.inMilliseconds
-            .clamp(0, controller.value.duration.inMilliseconds)));
+  Future<void> _seekBy(Duration offset) async {
+    final controller = _controller;
+    if (!_canControl || controller == null) return;
+    await _seekTo(controller.value.position + offset);
+  }
+
+  Future<void> _seekTo(Duration position) async {
+    final controller = _controller;
+    if (!_canControl || controller == null || _seeking) return;
+    final durationMs = controller.value.duration.inMilliseconds;
+    final target = Duration(
+      milliseconds: position.inMilliseconds.clamp(0, durationMs),
+    );
+    setState(() => _seeking = true);
+    try {
+      await controller.seekTo(target);
+      _completionHandled = false;
+    } on PlatformException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No se pudo cambiar el punto de reproducción.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _seeking = false);
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
       unawaited(_saveProgress(sync: true));
       _controller?.pause();
     }
@@ -357,216 +386,266 @@ class _PlayerScreenState extends State<PlayerScreen>
     final item = _item;
     final next = item == null ? null : nextEpisode(item, _episode);
     return Scaffold(
-      appBar: _fullscreenOpen ? null : AppBar(
-          title: Text(widget.trailer
-              ? 'Tráiler de ${widget.contentTitle}'
-              : _episode?.title ?? widget.contentTitle)),
-      body: LayoutBuilder(builder: (context, bounds) => ListView(
-        padding: EdgeInsets.zero,
-        physics: _fullscreenOpen ? const NeverScrollableScrollPhysics() : null,
-        children: [
-        SizedBox(
-            height: _fullscreenOpen ? bounds.maxHeight :
-              (bounds.maxWidth / (ready ? controller.value.aspectRatio : 16 / 9))
-                .clamp(0.0, bounds.maxHeight * 0.72).toDouble(),
-            child: error != null
-                ? Center(
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(error, textAlign: TextAlign.center),
-                    if (_accessError == null && controller != null)
-                      TextButton(
-                          onPressed: _retry, child: const Text('Reintentar')),
-                  ]))
-                : ready
-                    ? GestureDetector(
-                        onTap: () => controller.value.isPlaying
-                            ? controller.pause()
-                            : controller.play(),
-                        child: Stack(alignment: Alignment.center, children: [
-                          Positioned.fill(
-                            child: FittedBox(
-                              fit: BoxFit.cover,
-                              clipBehavior: Clip.hardEdge,
-                              child: SizedBox(
-                                width: controller.value.aspectRatio * controller.value.size.height,
-                                height: controller.value.size.height,
-                                child: VideoPlayer(controller),
-                              ),
-                            ),
-                          ),
+      appBar: _fullscreenOpen
+          ? null
+          : AppBar(
+              title: Text(widget.trailer
+                  ? 'Tráiler de ${widget.contentTitle}'
+                  : _episode?.title ?? widget.contentTitle)),
+      body: LayoutBuilder(
+          builder: (context, bounds) => ListView(
+                  padding: EdgeInsets.zero,
+                  physics: _fullscreenOpen
+                      ? const NeverScrollableScrollPhysics()
+                      : null,
+                  children: [
+                    SizedBox(
+                        height: _fullscreenOpen
+                            ? bounds.maxHeight
+                            : (bounds.maxWidth /
+                                    (ready
+                                        ? controller.value.aspectRatio
+                                        : 16 / 9))
+                                .clamp(0.0, bounds.maxHeight * 0.72)
+                                .toDouble(),
+                        child: error != null
+                            ? Center(
+                                child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                    Text(error, textAlign: TextAlign.center),
+                                    if (_accessError == null &&
+                                        controller != null)
+                                      TextButton(
+                                          onPressed: _retry,
+                                          child: const Text('Reintentar')),
+                                  ]))
+                            : ready
+                                ? Stack(alignment: Alignment.center, children: [
+                                    Positioned.fill(
+                                      child: FittedBox(
+                                        fit: BoxFit.cover,
+                                        clipBehavior: Clip.hardEdge,
+                                        child: SizedBox(
+                                          width: controller.value.aspectRatio *
+                                              controller.value.size.height,
+                                          height: controller.value.size.height,
+                                          child: VideoPlayer(controller),
+                                        ),
+                                      ),
+                                    ),
+                                    ValueListenableBuilder<CaptionPreferences>(
+                                        valueListenable: _captions,
+                                        builder: (_, settings, __) =>
+                                            Positioned(
+                                                bottom: 12,
+                                                left: 12,
+                                                right: 12,
+                                                child: settings.enabled
+                                                    ? ClosedCaption(
+                                                        text: controller
+                                                            .value.caption.text,
+                                                        textStyle: TextStyle(
+                                                            color: Colors.white,
+                                                            fontSize: settings
+                                                                .fontSize))
+                                                    : const SizedBox.shrink())),
+                                    if (!controller.value.isPlaying)
+                                      const Icon(Icons.play_arrow,
+                                          size: 56, color: Colors.white),
+                                    Positioned.fill(
+                                      child: FullscreenPlayerScreen(
+                                        controller: controller,
+                                        onSeek: _seekTo,
+                                        fullscreen: _fullscreenOpen,
+                                        onPlaybackTap: () =>
+                                            controller.value.isPlaying
+                                                ? controller.pause()
+                                                : controller.play(),
+                                      ),
+                                    ),
+                                  ])
+                                : const Center(
+                                    child: CircularProgressIndicator())),
+                    if (!_fullscreenOpen) ...[
+                      if (ready) ...[
+                        PlaybackSeekBar(
+                            controller: controller, onSeek: _seekTo),
+                        Text(
+                            '${formatPlaybackTime(controller.value.position)} / ${formatPlaybackTime(controller.value.duration)}'),
+                      ],
+                      Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            IconButton(
+                                tooltip: 'Retroceder 10 segundos',
+                                icon: const Icon(Icons.replay_10),
+                                onPressed: ready && !_seeking
+                                    ? () =>
+                                        _seekBy(const Duration(seconds: -10))
+                                    : null),
+                            IconButton(
+                                tooltip: ready && controller.value.isPlaying
+                                    ? 'Pausar'
+                                    : 'Reproducir',
+                                icon: Icon(ready && controller.value.isPlaying
+                                    ? Icons.pause
+                                    : Icons.play_arrow),
+                                onPressed: ready
+                                    ? () => controller.value.isPlaying
+                                        ? controller.pause()
+                                        : controller.play()
+                                    : null),
+                            IconButton(
+                                tooltip: 'Avanzar 10 segundos',
+                                icon: const Icon(Icons.forward_10),
+                                onPressed: ready && !_seeking
+                                    ? () => _seekBy(const Duration(seconds: 10))
+                                    : null),
+                            IconButton(
+                                tooltip: 'Silenciar',
+                                icon: Icon(ready && controller.value.volume == 0
+                                    ? Icons.volume_off
+                                    : Icons.volume_up),
+                                onPressed: ready
+                                    ? () => changeVideoVolume(controller,
+                                        controller.value.volume == 0 ? 1 : 0)
+                                    : null),
+                            IconButton(
+                                tooltip: 'Pantalla completa',
+                                icon: const Icon(Icons.fullscreen),
+                                onPressed: ready ? _fullscreen : null),
+                          ]),
+                      if (!widget.trailer) ...[
+                        SwitchListTile(
+                            title: const Text(
+                                'Reproducir el siguiente episodio automáticamente'),
+                            value: _autoplay,
+                            onChanged: (value) =>
+                                setState(() => _autoplay = value)),
+                        if (next != null)
+                          OutlinedButton.icon(
+                              onPressed: ready ? _playNext : null,
+                              icon: const Icon(Icons.skip_next),
+                              label: Text('Siguiente: ${next.title}')),
+                        TextButton.icon(
+                            icon: const Icon(Icons.replay),
+                            label: const Text('Ver desde inicio'),
+                            onPressed: ready
+                                ? () async {
+                                    await _seekTo(Duration.zero);
+                                    await _saveProgress(sync: true);
+                                    if (mounted && _accessError == null) {
+                                      await controller.play();
+                                    }
+                                  }
+                                : null),
+                        if (_subtitleSource.isNotEmpty)
                           ValueListenableBuilder<CaptionPreferences>(
                               valueListenable: _captions,
-                              builder: (_, settings, __) => Positioned(
-                                  bottom: 12,
-                                  left: 12,
-                                  right: 12,
-                                  child: settings.enabled
-                                      ? ClosedCaption(
-                                          text: controller.value.caption.text,
-                                          textStyle: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: settings.fontSize))
-                                      : const SizedBox.shrink())),
-                          if (!controller.value.isPlaying)
-                            const Icon(Icons.play_arrow,
-                                size: 56, color: Colors.white),
-                          if (_fullscreenOpen) Positioned.fill(child: FullscreenPlayerScreen(controller: controller)),
-                        ]))
-                    : const Center(child: CircularProgressIndicator())),
-        if (!_fullscreenOpen) ...[
-        if (ready) ...[
-          VideoProgressIndicator(controller, allowScrubbing: true),
-          Text(
-              '${formatPlaybackTime(controller.value.position)} / ${formatPlaybackTime(controller.value.duration)}'),
-        ],
-        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-          IconButton(
-              tooltip: 'Retroceder 10 segundos',
-              icon: const Icon(Icons.replay_10),
-              onPressed:
-                  ready ? () => _seekBy(const Duration(seconds: -10)) : null),
-          IconButton(
-              tooltip:
-                  ready && controller.value.isPlaying ? 'Pausar' : 'Reproducir',
-              icon: Icon(ready && controller.value.isPlaying
-                  ? Icons.pause
-                  : Icons.play_arrow),
-              onPressed: ready
-                  ? () => controller.value.isPlaying
-                      ? controller.pause()
-                      : controller.play()
-                  : null),
-          IconButton(
-              tooltip: 'Avanzar 10 segundos',
-              icon: const Icon(Icons.forward_10),
-              onPressed:
-                  ready ? () => _seekBy(const Duration(seconds: 10)) : null),
-          IconButton(
-              tooltip: 'Silenciar',
-              icon: Icon(ready && controller.value.volume == 0
-                  ? Icons.volume_off
-                  : Icons.volume_up),
-              onPressed: ready
-                  ? () =>
-                      controller.setVolume(controller.value.volume == 0 ? 1 : 0)
-                  : null),
-          IconButton(
-              tooltip: 'Pantalla completa',
-              icon: const Icon(Icons.fullscreen),
-              onPressed: ready ? _fullscreen : null),
-        ]),
-        if (!widget.trailer) ...[
-          SwitchListTile(
-              title: const Text(
-                  'Reproducir el siguiente episodio automáticamente'),
-              value: _autoplay,
-              onChanged: (value) => setState(() => _autoplay = value)),
-          if (next != null)
-            OutlinedButton.icon(
-                onPressed: ready ? _playNext : null,
-                icon: const Icon(Icons.skip_next),
-                label: Text('Siguiente: ${next.title}')),
-          TextButton.icon(
-              icon: const Icon(Icons.replay),
-              label: const Text('Ver desde inicio'),
-              onPressed: ready
-                  ? () async {
-                      await controller.seekTo(Duration.zero);
-                      _completionHandled = false;
-                      await _saveProgress(sync: true);
-                      if (mounted && _accessError == null) {
-                        await controller.play();
-                      }
-                    }
-                  : null),
-          if (_subtitleSource.isNotEmpty)
-            ValueListenableBuilder<CaptionPreferences>(
-                valueListenable: _captions,
-                builder: (_, settings, __) => Column(children: [
-                      SwitchListTile(
-                          title: const Text('Subtítulos'),
-                          subtitle: _loadingCaptions
-                              ? const Text('Cargando subtítulos')
-                              : null,
-                          value: settings.enabled,
-                          onChanged: ready && !_loadingCaptions
-                              ? _toggleCaptions
-                              : null),
-                      if (settings.enabled)
+                              builder: (_, settings, __) => Column(children: [
+                                    SwitchListTile(
+                                        title: const Text('Subtítulos'),
+                                        subtitle: _loadingCaptions
+                                            ? const Text('Cargando subtítulos')
+                                            : null,
+                                        value: settings.enabled,
+                                        onChanged: ready && !_loadingCaptions
+                                            ? _toggleCaptions
+                                            : null),
+                                    if (settings.enabled)
+                                      Row(children: [
+                                        const Text('Tamaño del texto'),
+                                        Expanded(
+                                            child: Slider(
+                                                min: 14,
+                                                max: 36,
+                                                divisions: 11,
+                                                value: settings.fontSize,
+                                                label:
+                                                    '${settings.fontSize.toInt()}',
+                                                onChanged: (value) =>
+                                                    _captions.value =
+                                                        settings.copyWith(
+                                                            fontSize: value)))
+                                      ]),
+                                  ])),
+                        if (_captionError != null)
+                          Text(_captionError!,
+                              style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error)),
+                        ValueListenableBuilder<Duration?>(
+                            valueListenable: _sleepTimer,
+                            builder: (_, duration, __) =>
+                                DropdownButtonFormField<int>(
+                                  key: ValueKey(duration?.inMinutes ?? 0),
+                                  value: duration?.inMinutes ?? 0,
+                                  decoration: const InputDecoration(
+                                      labelText:
+                                          'Detener reproducción después de'),
+                                  items: const [
+                                    DropdownMenuItem(
+                                        value: 0,
+                                        child: Text('Sin temporizador')),
+                                    DropdownMenuItem(
+                                        value: 15, child: Text('15 minutos')),
+                                    DropdownMenuItem(
+                                        value: 30, child: Text('30 minutos')),
+                                    DropdownMenuItem(
+                                        value: 60, child: Text('60 minutos'))
+                                  ],
+                                  onChanged: (minutes) => _sleepTimer.schedule(
+                                      minutes == null || minutes == 0
+                                          ? null
+                                          : Duration(minutes: minutes)),
+                                )),
+                        const SizedBox(height: 16),
                         Row(children: [
-                          const Text('Tamaño del texto'),
-                          Expanded(
-                              child: Slider(
-                                  min: 14,
-                                  max: 36,
-                                  divisions: 11,
-                                  value: settings.fontSize,
-                                  label: '${settings.fontSize.toInt()}',
-                                  onChanged: (value) => _captions.value =
-                                      settings.copyWith(fontSize: value)))
+                          IconButton(
+                              tooltip: 'Me gusta',
+                              icon: Icon(
+                                  appState.ratingFor(widget.contentTitle) ==
+                                          true
+                                      ? Icons.thumb_up
+                                      : Icons.thumb_up_outlined),
+                              onPressed: _accessError == null
+                                  ? () => appState.setContentRating(
+                                      widget.contentTitle,
+                                      appState.ratingFor(widget.contentTitle) ==
+                                              true
+                                          ? null
+                                          : true)
+                                  : null),
+                          IconButton(
+                              tooltip: 'No me gusta',
+                              icon: Icon(
+                                  appState.ratingFor(widget.contentTitle) ==
+                                          false
+                                      ? Icons.thumb_down
+                                      : Icons.thumb_down_outlined),
+                              onPressed: _accessError == null
+                                  ? () => appState.setContentRating(
+                                      widget.contentTitle,
+                                      appState.ratingFor(widget.contentTitle) ==
+                                              false
+                                          ? null
+                                          : false)
+                                  : null),
+                          const Spacer(),
+                          OutlinedButton.icon(
+                              onPressed: _accessError == null
+                                  ? () =>
+                                      appState.toggleMyList(widget.contentTitle)
+                                  : null,
+                              icon: Icon(
+                                  appState.isInMyList(widget.contentTitle)
+                                      ? Icons.favorite
+                                      : Icons.favorite_border),
+                              label: const Text('Mi lista')),
                         ]),
-                    ])),
-          if (_captionError != null)
-            Text(_captionError!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          ValueListenableBuilder<Duration?>(
-              valueListenable: _sleepTimer,
-              builder: (_, duration, __) => DropdownButtonFormField<int>(
-                    key: ValueKey(duration?.inMinutes ?? 0),
-                    value: duration?.inMinutes ?? 0,
-                    decoration: const InputDecoration(
-                        labelText: 'Detener reproducción después de'),
-                    items: const [
-                      DropdownMenuItem(
-                          value: 0, child: Text('Sin temporizador')),
-                      DropdownMenuItem(value: 15, child: Text('15 minutos')),
-                      DropdownMenuItem(value: 30, child: Text('30 minutos')),
-                      DropdownMenuItem(value: 60, child: Text('60 minutos'))
+                      ],
                     ],
-                    onChanged: (minutes) => _sleepTimer.schedule(
-                        minutes == null || minutes == 0
-                            ? null
-                            : Duration(minutes: minutes)),
-                  )),
-          const SizedBox(height: 16),
-          Row(children: [
-            IconButton(
-                tooltip: 'Me gusta',
-                icon: Icon(appState.ratingFor(widget.contentTitle) == true
-                    ? Icons.thumb_up
-                    : Icons.thumb_up_outlined),
-                onPressed: _accessError == null
-                    ? () => appState.setContentRating(
-                        widget.contentTitle,
-                        appState.ratingFor(widget.contentTitle) == true
-                            ? null
-                            : true)
-                    : null),
-            IconButton(
-                tooltip: 'No me gusta',
-                icon: Icon(appState.ratingFor(widget.contentTitle) == false
-                    ? Icons.thumb_down
-                    : Icons.thumb_down_outlined),
-                onPressed: _accessError == null
-                    ? () => appState.setContentRating(
-                        widget.contentTitle,
-                        appState.ratingFor(widget.contentTitle) == false
-                            ? null
-                            : false)
-                    : null),
-            const Spacer(),
-            OutlinedButton.icon(
-                onPressed: _accessError == null
-                    ? () => appState.toggleMyList(widget.contentTitle)
-                    : null,
-                icon: Icon(appState.isInMyList(widget.contentTitle)
-                    ? Icons.favorite
-                    : Icons.favorite_border),
-                label: const Text('Mi lista')),
-          ]),
-        ],
-        ],
-      ])),
+                  ])),
     );
   }
 }

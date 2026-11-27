@@ -1309,7 +1309,8 @@ class AppState extends ChangeNotifier {
       _catalog = _withBuiltInSeries((jsonDecode(raw) as List).map((e) {
         final data = Map<String, dynamic>.from(e as Map);
         return CatalogItem.fromJson(data, id: data['id'] as String? ?? '');
-      }));
+      }).where((item) => item.year != 0 || item.durationMinutes != 0 ||
+          item.posterUrl.isNotEmpty || item.videoUrl.isNotEmpty || item.episodes.isNotEmpty));
     } catch (_) {}
   }
 

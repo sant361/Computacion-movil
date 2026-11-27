@@ -6,9 +6,9 @@ import 'package:streaming_app/state/app_state.dart';
 import 'package:streaming_app/widgets/catalog_artwork.dart';
 
 void main() {
-  test('includes the 30 requested entries without changing Cocardo artwork',
+  test('keeps the ten illustrated 2026 series and the Cocardo artwork',
       () {
-    expect(frutiSeriesCatalog, hasLength(30));
+    expect(frutiSeriesCatalog, hasLength(10));
     expect(
       sampleCatalog
           .singleWhere((item) => item.title == 'Cocardo y sus helados')
@@ -16,6 +16,7 @@ void main() {
       'assets/series/cocardo.jpg',
     );
 
+    expect(frutiSeriesCatalog.every((item) => item.posterUrl.isNotEmpty && item.year == 2026), isTrue);
     final state = AppState();
     expect(
       state.catalog.map((item) => item.title),
@@ -23,7 +24,7 @@ void main() {
     );
     expect(
       state.catalog.map((item) => item.title),
-      contains('Amor prohibido en el supermercado'),
+      isNot(contains('Amor prohibido en el supermercado')),
     );
     state.dispose();
   });

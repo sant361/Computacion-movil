@@ -41,15 +41,24 @@ class StreamingApp extends StatelessWidget {
               debugShowCheckedModeBanner: false,
               theme: AppTheme.dark,
               routes: {
-                '/mi-perfil': (_) => const AppStartup(destination: SubscriptionScreen()),
+                '/mi-perfil': (_) =>
+                    const AppStartup(destination: SubscriptionScreen()),
                 '/pagos': (_) => const AppStartup(destination: PlansScreen()),
-                '/watch': (context) => AppStartup(destination: PlayerScreen(
-                  contentTitle: ModalRoute.of(context)?.settings.arguments as String? ?? 'Cocardo y sus helados')),
+                '/watch': (context) => AppStartup(
+                    destination: PlayerScreen(
+                        contentTitle: ModalRoute.of(context)?.settings.arguments
+                                as String? ??
+                            'Cocardo y sus helados')),
               },
-              onUnknownRoute: (_) => MaterialPageRoute(builder: (context) => Scaffold(
-                appBar: AppBar(title: const Text('Página no encontrada')),
-                body: Center(child: TextButton(onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                  context, '/', (route) => false), child: const Text('Volver al inicio'))))),
+              onUnknownRoute: (_) => MaterialPageRoute(
+                  builder: (context) => Scaffold(
+                      appBar: AppBar(title: const Text('Página no encontrada')),
+                      body: Center(
+                          child: TextButton(
+                              onPressed: () =>
+                                  Navigator.pushNamedAndRemoveUntil(
+                                      context, '/', (route) => false),
+                              child: const Text('Volver al inicio'))))),
               home: const AppStartup(),
             ));
   }
@@ -58,7 +67,8 @@ class StreamingApp extends StatelessWidget {
 /// Carga el estado guardado (tokens, Mi lista) antes de mostrar el Login,
 /// para que la app abra ya con los datos reales del dispositivo.
 class AppStartup extends StatefulWidget {
-  const AppStartup({super.key, this.initialize, this.readyBuilder, this.destination});
+  const AppStartup(
+      {super.key, this.initialize, this.readyBuilder, this.destination});
   final Future<void> Function()? initialize;
   final WidgetBuilder? readyBuilder;
   final Widget? destination;
@@ -85,7 +95,11 @@ class _AppStartupState extends State<AppStartup> {
     }
     await appState.load();
     final user = await FirebaseAuth.instance.authStateChanges().first;
-    if (appState.isLoggedIn && (user == null || !user.emailVerified)) {
+    final sessionValid = user?.emailVerified == true;
+    if (user != null && !sessionValid) {
+      await FirebaseAuth.instance.signOut();
+    }
+    if (appState.isLoggedIn && !sessionValid) {
       await appState.logout();
     }
     if (appState.isLoggedIn) {
@@ -141,7 +155,9 @@ class _AppStartupState extends State<AppStartup> {
           );
         }
         if (widget.readyBuilder != null) return widget.readyBuilder!(context);
-        return appState.isLoggedIn ? widget.destination ?? const HomeScreen() : const LoginScreen();
+        return appState.isLoggedIn
+            ? widget.destination ?? const HomeScreen()
+            : const LoginScreen();
       },
     );
   }

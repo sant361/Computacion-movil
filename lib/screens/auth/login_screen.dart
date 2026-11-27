@@ -71,7 +71,10 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text,
       );
       final signedIn = credential.user;
-      if (signedIn != null && !signedIn.emailVerified) {
+      if (signedIn == null) {
+        throw StateError('Firebase no devolvió la cuenta iniciada.');
+      }
+      if (!signedIn.emailVerified) {
         // La cuenta existe, pero el correo aún no se confirma: se pide
         // verificarlo antes de dejar entrar (la sesión queda abierta para
         // poder comprobar y reenviar el enlace).
@@ -84,16 +87,14 @@ class _LoginScreenState extends State<LoginScreen> {
         );
         return;
       }
-      if (signedIn != null) await UserStore.touchOnLogin(signedIn);
+      if (!mounted) return;
+      await UserStore.touchOnLogin(signedIn);
       await appState.login();
       await appState.loadCatalogFromFirestore();
-      await appState
-          .loadProfiles(FirebaseAuth.instance.currentUser?.uid ?? 'local');
-      await appState.loadParentalSettings(
-          FirebaseAuth.instance.currentUser?.uid ?? 'local');
-      await appState
-          .loadAdminStatus(FirebaseAuth.instance.currentUser?.uid ?? 'local');
-      if (signedIn != null) await appState.syncAccountSettings(signedIn.uid);
+      await appState.loadProfiles(signedIn.uid);
+      await appState.loadParentalSettings(signedIn.uid);
+      await appState.loadAdminStatus(signedIn.uid);
+      await appState.syncAccountSettings(signedIn.uid);
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
@@ -102,9 +103,10 @@ class _LoginScreenState extends State<LoginScreen> {
     } on FirebaseAuthException catch (e) {
       if (mounted) setState(() => _errorMessage = _mensajeDeError(e));
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _errorMessage =
             'No se pudo sincronizar tu cuenta. Comprueba la conexión y vuelve a entrar.');
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }

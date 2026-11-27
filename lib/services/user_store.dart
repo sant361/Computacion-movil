@@ -1,12 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-/// Guarda el documento `users/{uid}` de cada cuenta en Firestore.
+/// Guarda el documento `users/{uid}` después de verificar el correo.
 class UserStore {
   const UserStore._();
-
-  static Future<void> saveOnRegister(User user, String name) =>
-      _save(user, name);
 
   static Future<void> touchOnLogin(User user) =>
       _save(user, user.displayName ?? '');

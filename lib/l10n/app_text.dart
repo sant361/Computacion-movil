@@ -161,6 +161,13 @@ const Map<String, Map<String, String>> _translations = {
     "fr":
         "Ouvrez l’e-mail, suivez le lien et revenez ici. Vérifiez aussi vos courriers indésirables."
   },
+  "Abre el correo, toca el enlace y vuelve aquí; después confirma tu inicio de sesión con el código de seguridad. Si no lo ves, revisa la carpeta de spam.":
+      {
+    "en":
+        "Open the email, follow the link and return here; then confirm your sign-in with the security code. Check your spam folder too.",
+    "fr":
+        "Ouvrez l’e-mail, suivez le lien et revenez ici, puis confirmez votre connexion avec le code de sécurité. Vérifiez aussi vos courriers indésirables."
+  },
   "COMPROBANDO...": {"en": "CHECKING...", "fr": "VÉRIFICATION..."},
   "YA VERIFIQUÉ MI CORREO": {
     "en": "I VERIFIED MY EMAIL",
@@ -777,9 +784,9 @@ const Map<String, Map<String, String>> _translations = {
     "en": "Restrict by profile",
     "fr": "Restreindre par profil"
   },
-  "SMS al número guardado": {
-    "en": "SMS to saved number",
-    "fr": "SMS au numéro enregistré"
+  "Código al correo guardado": {
+    "en": "Code sent to saved email",
+    "fr": "Code envoyé à l’adresse e-mail enregistrée"
   },
   "SUSCRIBIRME": {"en": "SUBSCRIBE", "fr": "S’ABONNER"},
   "Siguiente episodio ▶": {"en": "Next episode ▶", "fr": "Épisode suivant ▶"},

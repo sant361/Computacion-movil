@@ -163,6 +163,8 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
             'Todavía no vemos tu correo verificado. Abre el enlace del correo y vuelve a intentar.');
         return;
       }
+      if (!mounted) return;
+      await fresh.getIdToken(true);
       await UserStore.touchOnLogin(fresh);
       await appState.login();
       await appState.loadCatalogFromFirestore();
@@ -237,7 +239,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                     textAlign: TextAlign.center),
                 const SizedBox(height: 8),
                 const AppText(
-                  'Abre el correo, toca el enlace y vuelve aquí. Si no lo ves, revisa la carpeta de spam.',
+                  'Abre el correo, toca el enlace y vuelve aquí; después confirma tu inicio de sesión con el código de seguridad. Si no lo ves, revisa la carpeta de spam.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),

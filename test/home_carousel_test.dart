@@ -22,26 +22,26 @@ void main() {
     await tester.drag(pages, const Offset(-350, 0));
     await tester.pumpAndSettle();
     expect(
-      find.descendant(of: pages, matching: find.text('La última broma')),
+      find.descendant(of: pages, matching: find.text('Stranger Things')),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: pages,
-        matching: find.text('2022  ·  Comedia  ·  Serie'),
+        matching: find.text('2016  ·  Suspenso  ·  Serie'),
       ),
       findsOneWidget,
     );
 
     await tester.tap(
-      find.descendant(of: pages, matching: find.text('Reproducir')),
+      find.descendant(of: pages, matching: find.text('Stranger Things')),
     );
     await tester.pumpAndSettle();
     expect(
       tester
           .widget<ContentDetailScreen>(find.byType(ContentDetailScreen))
           .title,
-      'La última broma',
+      'Stranger Things',
     );
   });
 

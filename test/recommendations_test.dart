@@ -33,20 +33,20 @@ void main() {
       () async {
     final state = AppState();
     await state.loadProfiles('cuenta');
-    await watch(state, 'Risas en el aire');
-    await watch(state, 'La última broma');
+    await watch(state, 'The Office');
+    await watch(state, 'Bananessi');
     for (var second = 1; second < 6; second++) {
-      await watch(state, 'Furia desatada', seconds: second);
+      await watch(state, 'Mi Hermana', seconds: second);
     }
     final items = state.recommendations;
     expect(state.hasViewingHistory, isTrue);
-    expect(items.take(5).every((item) => item.genre == 'Comedia'), isTrue);
-    expect(items.skip(5).every((item) => item.genre == 'Acción'), isTrue);
+    expect(items.take(4).every((item) => item.genre == 'Comedia'), isTrue);
+    expect(items.skip(4).every((item) => item.genre == 'Drama'), isTrue);
     expect(
         items.any((item) => [
-              'Risas en el aire',
-              'La última broma',
-              'Furia desatada'
+              'The Office',
+              'Bananessi',
+              'Mi Hermana'
             ].contains(item.title)),
         isFalse);
   });
@@ -55,35 +55,35 @@ void main() {
       () async {
     final state = AppState();
     await state.loadProfiles('cuenta');
-    await watch(state, 'Furia desatada');
-    await watch(state, 'Furia desatada', seconds: 100);
-    await watch(state, 'Furia desatada', seconds: 0);
+    await watch(state, 'Mi Hermana');
+    await watch(state, 'Mi Hermana', seconds: 100);
+    await watch(state, 'Mi Hermana', seconds: 0);
     final restored = AppState();
     await restored.loadProfiles('cuenta');
-    expect(restored.watchProgress('Furia desatada'), isNull);
+    expect(restored.watchProgress('Mi Hermana'), isNull);
     expect(restored.hasViewingHistory, isTrue);
-    expect(restored.recommendations.first.genre, 'Acción');
+    expect(restored.recommendations.first.genre, 'Drama');
     expect(
-        restored.recommendations.any((item) => item.title == 'Furia desatada'),
+        restored.recommendations.any((item) => item.title == 'Mi Hermana'),
         isFalse);
   });
 
   test('cada perfil y cuenta conserva sus preferencias', () async {
     final state = AppState();
     await state.loadProfiles('cuenta');
-    await watch(state, 'Cartas al atardecer');
+    await watch(state, 'La Rosa de Frutilupe');
     await state.setActiveProfile('Luis');
     expect(state.hasViewingHistory, isFalse);
-    await watch(state, 'Aventuras de Pipo');
-    expect(state.recommendations.first.genre, 'Infantil');
+    await watch(state, 'Bananessi');
+    expect(state.recommendations.first.genre, 'Comedia');
     await state.setActiveProfile('Ana');
-    expect(state.recommendations.first.genre, 'Romance');
+    expect(state.recommendations.first.genre, 'Drama');
     await state.logout();
     expect(state.hasViewingHistory, isFalse);
     await state.loadProfiles('otra-cuenta');
     expect(state.hasViewingHistory, isFalse);
     await state.loadProfiles('cuenta');
-    expect(state.recommendations.first.genre, 'Romance');
+    expect(state.recommendations.first.genre, 'Drama');
     await state.removeProfile('Ana');
     await state.addProfile('Ana');
     await state.setActiveProfile('Ana');
@@ -94,7 +94,7 @@ void main() {
       () async {
     final state = AppState();
     await state.loadProfiles('cuenta');
-    await watch(state, 'El silencio del lago');
+    await watch(state, 'La Nieve de Lima');
     await state.saveParentalSettings(
         maxRating: 'TP',
         restrictByProfile: true,
@@ -118,20 +118,20 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'viewedTitles': 'dato inválido',
       'watchHistory':
-          '{"[\\"cuenta\\",\\"Ana\\"]":{"El silencio del lago":[20000,100000]}}',
+          '{"[\\"cuenta\\",\\"Ana\\"]":{"La Nieve de Lima":[20000,100000]}}',
     });
     final state = AppState();
     await state.loadProfiles('cuenta');
     expect(state.hasViewingHistory, isTrue);
-    expect(state.recommendations.first.genre, 'Suspenso');
-    expect(state.watchProgress('El silencio del lago')!.positionMs, 20000);
+    expect(state.recommendations.first.genre, 'Drama');
+    expect(state.watchProgress('La Nieve de Lima')!.positionMs, 20000);
   });
 
   testWidgets(
       'inicio actualiza las recomendaciones del perfil y abre el título elegido',
       (tester) async {
     await appState.loadProfiles('cuenta');
-    await watch(appState, 'Risas en el aire');
+    await watch(appState, 'The Office');
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
     final section = find.byKey(const ValueKey('recommendations'));
     await tester.scrollUntilVisible(section, 300,

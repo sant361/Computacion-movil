@@ -72,10 +72,10 @@ void main() {
     await state.addCatalogItem(movie.copyWith(id: ''));
     final saved = state.adminCatalog.single;
     expect(saved.id, 'id-1');
-    expect(state.catalog.single.title, movie.title);
+    expect(state.catalogItem(saved.id)?.title, movie.title);
     await state.updateCatalogItem(saved.copyWith(title: 'Título editado'));
-    expect(state.catalog.single.title, 'Título editado');
-    expect(state.catalog.single.videoUrl, movie.videoUrl);
+    expect(state.catalogItem(saved.id)?.title, 'Título editado');
+    expect(state.catalogItem(saved.id)?.videoUrl, movie.videoUrl);
     expect((await state.catalogStatistics()).single['plays'], 4);
     store.failWrites = true;
     await expectLater(
@@ -83,7 +83,8 @@ void main() {
     expect(state.adminCatalog, hasLength(1));
     store.failWrites = false;
     await state.deleteCatalogItem(state.adminCatalog.single);
-    expect(state.catalog, isEmpty);
+    expect(state.catalogItem(saved.id), isNull);
+    expect(state.catalogItem('cocardo'), isNotNull);
     expect(store.writes, 3);
   });
 

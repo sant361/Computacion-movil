@@ -15,13 +15,13 @@ void main() {
       (tester) async {
     await appState.loadProfiles('busqueda');
     await tester.pumpWidget(const MaterialApp(home: SearchScreen()));
-    await tester.enterText(find.byType(TextField), 'ultima broma');
+    await tester.enterText(find.byType(TextField), 'leyenda de aang');
     await tester.pump();
     expect(find.text('1 título'), findsOneWidget);
-    expect(find.text('La última broma'), findsOneWidget);
+    expect(find.text('Avatar: La leyenda de Aang'), findsOneWidget);
     await tester.tap(find.text('Filtros'));
     await tester.pump();
-    for (final label in ['Comedia', '2022', 'Inglés', '60 a 100 min']) {
+    for (final label in ['Infantil', '2005', 'Inglés', 'Menos de 60 min']) {
       final chip = find.widgetWithText(FilterChip, label);
       await tester.ensureVisible(chip);
       await tester.tap(chip);
@@ -35,7 +35,7 @@ void main() {
     await tester.ensureVisible(wrongYear);
     await tester.tap(wrongYear);
     await tester.pump();
-    final originalYear = find.widgetWithText(FilterChip, '2022');
+    final originalYear = find.widgetWithText(FilterChip, '2005');
     await tester.tap(originalYear);
     await tester.pump();
     await tester.scrollUntilVisible(find.text('0 títulos'), 200,
@@ -47,33 +47,33 @@ void main() {
   testWidgets('Mi lista cambia con el perfil y permite quitar favoritos',
       (tester) async {
     await appState.loadProfiles('favoritos-ui');
-    appState.toggleMyList('Risas en el aire');
+    appState.toggleMyList('The Office');
     await tester.pumpWidget(const MaterialApp(home: MyListScreen()));
-    expect(find.text('Risas en el aire'), findsOneWidget);
+    expect(find.text('The Office'), findsOneWidget);
     await appState.setActiveProfile('Luis');
     await tester.pump();
-    expect(find.text('Risas en el aire'), findsNothing);
+    expect(find.text('The Office'), findsNothing);
     await appState.setActiveProfile('Ana');
     await tester.pump();
-    await tester.tap(find.byTooltip('Quitar Risas en el aire de Mi lista'));
+    await tester.tap(find.byTooltip('Quitar The Office de Mi lista'));
     await tester.pump();
-    expect(find.text('Risas en el aire'), findsNothing);
+    expect(find.text('The Office'), findsNothing);
     expect(find.text('Guarda títulos desde su ficha para encontrarlos aquí.'),
         findsOneWidget);
   });
 
   testWidgets('el historial solo se borra tras confirmar', (tester) async {
     await appState.loadProfiles('historial-ui');
-    await appState.saveWatchProgress('Risas en el aire',
+    await appState.saveWatchProgress('The Office',
         const Duration(seconds: 20), const Duration(seconds: 100),
         scope: appState.playbackScope);
     await tester.pumpWidget(const MaterialApp(home: ViewingHistoryScreen()));
-    expect(find.text('Risas en el aire'), findsOneWidget);
+    expect(find.text('The Office'), findsOneWidget);
     await tester.tap(find.byTooltip('Borrar historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
-    expect(find.text('Risas en el aire'), findsOneWidget);
+    expect(find.text('The Office'), findsOneWidget);
     await tester.tap(find.byTooltip('Borrar historial'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Borrar historial').last);
@@ -101,7 +101,7 @@ void main() {
             width: 100,
             height: 100,
             child: CatalogArtwork(url: 'archivo-no-valido'))));
-    expect(find.byIcon(Icons.movie_outlined), findsOneWidget);
+    expect(find.text('Nueva historia'), findsOneWidget);
     expect(find.byType(Image), findsNothing);
     expect(tester.takeException(), isNull);
   });

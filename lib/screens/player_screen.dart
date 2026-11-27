@@ -503,7 +503,7 @@ class _PlayerScreenState extends State<PlayerScreen>
               valueListenable: _sleepTimer,
               builder: (_, duration, __) => DropdownButtonFormField<int>(
                     key: ValueKey(duration?.inMinutes ?? 0),
-                    value: duration?.inMinutes ?? 0,
+                    initialValue: duration?.inMinutes ?? 0,
                     decoration: const InputDecoration(
                         labelText: 'Detener reproducción después de'),
                     items: const [

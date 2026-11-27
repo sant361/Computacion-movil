@@ -24,7 +24,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
   /// Cambia la contraseña en Firebase: primero confirma la contraseña actual
   /// (reautenticación) y después guarda la nueva.
   Future<void> _changePassword() async {
-    final user = kIsWeb && _demoAuthEnabled ? null : FirebaseAuth.instance.currentUser;
+    final user =
+        kIsWeb && _demoAuthEnabled ? null : FirebaseAuth.instance.currentUser;
     final email = user?.email;
     if (user == null || email == null) {
       _showMessage('Inicia sesión con tu correo para cambiar la contraseña.');
@@ -49,20 +50,29 @@ class _SecurityScreenState extends State<SecurityScreen> {
                 TextFormField(
                   controller: currentController,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Contraseña actual'),
-                  validator: (v) => (v == null || v.isEmpty) ? 'Escribe tu contraseña actual' : null,
+                  decoration:
+                      const InputDecoration(labelText: 'Contraseña actual'),
+                  validator: (v) => (v == null || v.isEmpty)
+                      ? 'Escribe tu contraseña actual'
+                      : null,
                 ),
                 TextFormField(
                   controller: newController,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Nueva contraseña'),
-                  validator: (v) => (v == null || v.length < 6) ? 'Mínimo 6 caracteres' : null,
+                  decoration:
+                      const InputDecoration(labelText: 'Nueva contraseña'),
+                  validator: (v) => (v == null || v.length < 6)
+                      ? 'Mínimo 6 caracteres'
+                      : null,
                 ),
                 TextFormField(
                   controller: confirmController,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Repite la nueva contraseña'),
-                  validator: (v) => v != newController.text ? 'Las contraseñas no coinciden' : null,
+                  decoration: const InputDecoration(
+                      labelText: 'Repite la nueva contraseña'),
+                  validator: (v) => v != newController.text
+                      ? 'Las contraseñas no coinciden'
+                      : null,
                 ),
               ],
             ),
@@ -75,7 +85,9 @@ class _SecurityScreenState extends State<SecurityScreen> {
           ),
           TextButton(
             onPressed: () {
-              if (formKey.currentState!.validate()) Navigator.pop(dialogContext, true);
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(dialogContext, true);
+              }
             },
             child: const Text('Guardar'),
           ),
@@ -91,7 +103,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
     if (confirmed != true) return;
 
     try {
-      final credential = EmailAuthProvider.credential(email: email, password: currentPassword);
+      final credential =
+          EmailAuthProvider.credential(email: email, password: currentPassword);
       await user.reauthenticateWithCredential(credential);
       await user.updatePassword(newPassword);
       _showMessage('Contraseña actualizada');
@@ -103,7 +116,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
         case 'weak-password':
           _showMessage('La nueva contraseña es muy débil.');
         case 'too-many-requests':
-          _showMessage('Demasiados intentos. Espera un momento e intenta de nuevo.');
+          _showMessage(
+              'Demasiados intentos. Espera un momento e intenta de nuevo.');
         default:
           _showMessage('No se pudo cambiar la contraseña. Intenta de nuevo.');
       }
@@ -116,44 +130,53 @@ class _SecurityScreenState extends State<SecurityScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Seguridad')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: SwitchListTile(
-              secondary: const Icon(Icons.shield_outlined),
-              value: _twoFactorEnabled,
-              onChanged: (v) => setState(() => _twoFactorEnabled = v),
-              title: const Text('Doble autenticación'),
-              subtitle: const Text('Verificación adicional al iniciar sesión'),
+      body: RadioGroup<String>(
+        groupValue: _method,
+        onChanged: (v) {
+          if (_twoFactorEnabled && v != null) {
+            setState(() => _method = v);
+          }
+        },
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card(
+              child: SwitchListTile(
+                secondary: const Icon(Icons.shield_outlined),
+                value: _twoFactorEnabled,
+                onChanged: (v) => setState(() => _twoFactorEnabled = v),
+                title: const Text('Doble autenticación'),
+                subtitle:
+                    const Text('Verificación adicional al iniciar sesión'),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          const Text('Método', style: TextStyle(fontWeight: FontWeight.bold)),
-          RadioListTile(
-            value: 'app',
-            groupValue: _method,
-            onChanged: _twoFactorEnabled ? (v) => setState(() => _method = v as String) : null,
-            title: const Text('App autenticadora'),
-          ),
-          RadioListTile(
-            value: 'sms',
-            groupValue: _method,
-            onChanged: _twoFactorEnabled ? (v) => setState(() => _method = v as String) : null,
-            title: const Text('SMS al número guardado'),
-          ),
-          const Divider(),
-          const Text('Contraseña', style: TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: _changePassword,
-            child: const Text('Cambiar contraseña'),
-          ),
-          const SizedBox(height: 24),
-          const Center(
-            child: Text('Recomendamos activar 2FA', style: TextStyle(fontSize: 12, color: Colors.grey)),
-          ),
-        ],
+            const SizedBox(height: 8),
+            const Text('Método', style: TextStyle(fontWeight: FontWeight.bold)),
+            RadioListTile<String>(
+              value: 'app',
+              enabled: _twoFactorEnabled,
+              title: const Text('App autenticadora'),
+            ),
+            RadioListTile<String>(
+              value: 'sms',
+              enabled: _twoFactorEnabled,
+              title: const Text('SMS al número guardado'),
+            ),
+            const Divider(),
+            const Text('Contraseña',
+                style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _changePassword,
+              child: const Text('Cambiar contraseña'),
+            ),
+            const SizedBox(height: 24),
+            const Center(
+              child: Text('Recomendamos activar 2FA',
+                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+            ),
+          ],
+        ),
       ),
     );
   }

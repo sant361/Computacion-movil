@@ -215,7 +215,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                                     if (child) rating = 'TP';
                                   })),
                           DropdownButtonFormField<String>(
-                            value: parentalRatings.contains(rating)
+                            initialValue: parentalRatings.contains(rating)
                                 ? rating
                                 : 'TP',
                             decoration: const InputDecoration(

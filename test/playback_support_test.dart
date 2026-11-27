@@ -68,6 +68,7 @@ class FakeVideoPlatform extends VideoPlayerPlatform {
   Widget buildView(int playerId) => const SizedBox.expand();
   @override
   Future<void> setMixWithOthers(bool mixWithOthers) async {}
+  @override
   Future<void> setAllowBackgroundPlayback(bool allowBackgroundPlayback) async {}
 }
 

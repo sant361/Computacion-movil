@@ -134,7 +134,7 @@ class _CatalogEditorScreenState extends State<CatalogEditorScreen> {
                     : null),
             _text('Sinopsis', _description, (v) => _description = v, lines: 4),
             DropdownButtonFormField<String>(
-                value: _genre,
+                initialValue: _genre,
                 decoration: const InputDecoration(labelText: 'Género'),
                 items: {
                   'Comedia',
@@ -148,14 +148,14 @@ class _CatalogEditorScreenState extends State<CatalogEditorScreen> {
                     .toList(),
                 onChanged: (v) => setState(() => _genre = v ?? _genre)),
             DropdownButtonFormField<String>(
-                value: _language,
+                initialValue: _language,
                 decoration: const InputDecoration(labelText: 'Idioma'),
                 items: {'Español', 'Inglés', 'Francés', 'Portugués', _language}
                     .map((v) => DropdownMenuItem(value: v, child: Text(v)))
                     .toList(),
                 onChanged: (v) => setState(() => _language = v ?? _language)),
             DropdownButtonFormField<String>(
-                value: _rating,
+                initialValue: _rating,
                 decoration:
                     const InputDecoration(labelText: 'Clasificación por edad'),
                 items: parentalRatings

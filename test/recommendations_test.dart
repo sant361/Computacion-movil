@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'fixtures/recommendation_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,10 +13,16 @@ Future<void> watch(AppState state, String title, {int seconds = 10}) =>
         scope: state.playbackScope);
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  final catalogCache =
+      jsonEncode(recommendationCatalog.map((item) => item.toJson()).toList());
+
+  setUp(() => SharedPreferences.setMockInitialValues({
+        'catalogCache': catalogCache,
+      }));
 
   test('sin historial ofrece ocho títulos únicos ordenados por año', () async {
     final state = AppState();
+    await state.load();
     await state.loadProfiles('cuenta');
     expect(state.hasViewingHistory, isFalse);
     final recommendations = state.recommendations;
@@ -32,6 +40,7 @@ void main() {
       'prioriza géneros por títulos distintos, sin inflar votos con cada guardado',
       () async {
     final state = AppState();
+    await state.load();
     await state.loadProfiles('cuenta');
     await watch(state, 'Risas en el aire');
     await watch(state, 'La última broma');
@@ -40,8 +49,8 @@ void main() {
     }
     final items = state.recommendations;
     expect(state.hasViewingHistory, isTrue);
-    expect(items.take(5).every((item) => item.genre == 'Comedia'), isTrue);
-    expect(items.skip(5).every((item) => item.genre == 'Acción'), isTrue);
+    expect(items.take(7).every((item) => item.genre == 'Comedia'), isTrue);
+    expect(items.skip(7).every((item) => item.genre == 'Acción'), isTrue);
     expect(
         items.any((item) => [
               'Risas en el aire',
@@ -54,11 +63,13 @@ void main() {
   test('conserva gustos al terminar, reiniciar y volver a abrir la aplicación',
       () async {
     final state = AppState();
+    await state.load();
     await state.loadProfiles('cuenta');
     await watch(state, 'Furia desatada');
     await watch(state, 'Furia desatada', seconds: 100);
     await watch(state, 'Furia desatada', seconds: 0);
     final restored = AppState();
+    await restored.load();
     await restored.loadProfiles('cuenta');
     expect(restored.watchProgress('Furia desatada'), isNull);
     expect(restored.hasViewingHistory, isTrue);
@@ -70,6 +81,7 @@ void main() {
 
   test('cada perfil y cuenta conserva sus preferencias', () async {
     final state = AppState();
+    await state.load();
     await state.loadProfiles('cuenta');
     await watch(state, 'Cartas al atardecer');
     await state.setActiveProfile('Luis');
@@ -93,6 +105,7 @@ void main() {
   test('respeta el control parental aunque el historial prefiera otro género',
       () async {
     final state = AppState();
+    await state.load();
     await state.loadProfiles('cuenta');
     await watch(state, 'El silencio del lago');
     await state.saveParentalSettings(
@@ -106,6 +119,7 @@ void main() {
 
   test('si ya se vio todo no recomienda los mismos títulos', () async {
     final state = AppState();
+    await state.load();
     await state.loadProfiles('cuenta');
     for (final item in state.catalog) {
       await watch(state, item.title);
@@ -116,11 +130,13 @@ void main() {
   test('aprovecha historiales anteriores y tolera preferencias dañadas',
       () async {
     SharedPreferences.setMockInitialValues({
+      'catalogCache': catalogCache,
       'viewedTitles': 'dato inválido',
       'watchHistory':
           '{"[\\"cuenta\\",\\"Ana\\"]":{"El silencio del lago":[20000,100000]}}',
     });
     final state = AppState();
+    await state.load();
     await state.loadProfiles('cuenta');
     expect(state.hasViewingHistory, isTrue);
     expect(state.recommendations.first.genre, 'Suspenso');
@@ -130,6 +146,7 @@ void main() {
   testWidgets(
       'inicio actualiza las recomendaciones del perfil y abre el título elegido',
       (tester) async {
+    await appState.load();
     await appState.loadProfiles('cuenta');
     await watch(appState, 'Risas en el aire');
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));

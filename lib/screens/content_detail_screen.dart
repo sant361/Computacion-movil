@@ -164,7 +164,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                   if (episodes.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     DropdownButtonFormField<int>(
-                        value: season,
+                        initialValue: season,
                         decoration:
                             const InputDecoration(labelText: 'Temporada'),
                         items: seasons

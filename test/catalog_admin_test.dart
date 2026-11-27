@@ -68,22 +68,31 @@ void main() {
     addTearDown(state.dispose);
     await state.loadAdminStatus('admin');
     await state.refreshCatalog();
-    expect(state.adminCatalog, isEmpty);
+    expect(state.adminCatalog, hasLength(sampleCatalog.length));
+    expect(store.items, isEmpty);
     await state.addCatalogItem(movie.copyWith(id: ''));
-    final saved = state.adminCatalog.single;
+    final saved = state.adminCatalog.singleWhere((item) => item.id == 'id-1');
     expect(saved.id, 'id-1');
-    expect(state.catalog.single.title, movie.title);
+    expect(state.catalog.singleWhere((item) => item.id == 'id-1').title,
+        movie.title);
     await state.updateCatalogItem(saved.copyWith(title: 'Título editado'));
-    expect(state.catalog.single.title, 'Título editado');
-    expect(state.catalog.single.videoUrl, movie.videoUrl);
+    expect(state.catalog.singleWhere((item) => item.id == 'id-1').title,
+        'Título editado');
+    expect(state.catalog.singleWhere((item) => item.id == 'id-1').videoUrl,
+        movie.videoUrl);
     expect((await state.catalogStatistics()).single['plays'], 4);
     store.failWrites = true;
     await expectLater(
-        state.deleteCatalogItem(state.adminCatalog.single), throwsStateError);
-    expect(state.adminCatalog, hasLength(1));
+        state.deleteCatalogItem(
+            state.adminCatalog.singleWhere((item) => item.id == 'id-1')),
+        throwsStateError);
+    expect(state.adminCatalog, hasLength(sampleCatalog.length + 1));
     store.failWrites = false;
-    await state.deleteCatalogItem(state.adminCatalog.single);
-    expect(state.catalog, isEmpty);
+    await state.deleteCatalogItem(
+        state.adminCatalog.singleWhere((item) => item.id == 'id-1'));
+    expect(state.catalog.map((item) => item.id),
+        orderedEquals(sampleCatalog.map((item) => item.id)));
+    expect(store.items, isEmpty);
     expect(store.writes, 3);
   });
 

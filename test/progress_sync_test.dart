@@ -216,7 +216,7 @@ void main() {
       () async {
     final first = await device('cuenta');
     final second = await device('cuenta');
-    await first.saveWatchProgress('Risas en el aire',
+    await first.saveWatchProgress('The Office',
         const Duration(seconds: 20), const Duration(seconds: 100),
         scope: first.playbackScope);
     await first.syncWatchProgress();
@@ -224,28 +224,28 @@ void main() {
     expect(second.hasViewingHistory, isTrue);
     expect(second.recommendations.first.genre, 'Comedia');
     expect(
-        second.recommendations.any((item) => item.title == 'Risas en el aire'),
+        second.recommendations.any((item) => item.title == 'The Office'),
         isFalse);
   });
 
   test('un registro remoto antiguo no restaura gustos de un perfil eliminado',
       () async {
     final state = await device('cuenta');
-    await state.saveWatchProgress('Risas en el aire',
+    await state.saveWatchProgress('The Office',
         const Duration(seconds: 20), const Duration(seconds: 100),
         scope: state.playbackScope);
     await state.syncWatchProgress();
     await settleSync();
-    final stale = store.records['cuenta']!['Ana:Risas en el aire']!;
+    final stale = store.records['cuenta']!['Ana:The Office']!;
     await state.removeProfile('Ana');
     await settleSync();
     await state.addProfile('Ana');
     await state.setActiveProfile('Ana');
-    store.records['cuenta']!['Ana:Risas en el aire'] = stale;
+    store.records['cuenta']!['Ana:The Office'] = stale;
     store.events.add(null);
     await settleSync();
     expect(state.hasViewingHistory, isFalse);
-    expect(state.watchProgress('Risas en el aire'), isNull);
+    expect(state.watchProgress('The Office'), isNull);
   });
 
   test('valida registros remotos dañados sin detener la lectura', () {

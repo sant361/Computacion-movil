@@ -16,32 +16,32 @@ void main() {
     final pages = find.byType(PageView);
     expect(
       tester.widget<PageView>(pages).childrenDelegate.estimatedChildCount,
-      5,
+      4,
     );
     expect(find.byTooltip('Título siguiente'), findsNothing);
     await tester.drag(pages, const Offset(-350, 0));
     await tester.pumpAndSettle();
     expect(
-      find.descendant(of: pages, matching: find.text('La última broma')),
+      find.descendant(of: pages, matching: find.text('Stranger Things')),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: pages,
-        matching: find.text('2022  ·  Comedia  ·  Serie'),
+        matching: find.text('2016  ·  Suspenso  ·  Serie'),
       ),
       findsOneWidget,
     );
 
     await tester.tap(
-      find.descendant(of: pages, matching: find.text('Reproducir')),
+      find.descendant(of: pages, matching: find.text('Stranger Things')),
     );
     await tester.pumpAndSettle();
     expect(
       tester
           .widget<ContentDetailScreen>(find.byType(ContentDetailScreen))
           .title,
-      'La última broma',
+      'Stranger Things',
     );
   });
 
@@ -71,9 +71,9 @@ void main() {
     await tester.pump(const Duration(seconds: 20));
     expect(controller.page, 1);
 
-    await tester.tap(find.byTooltip('Ver título 5 de 5'));
+    await tester.tap(find.byTooltip('Ver título 4 de 4'));
     await tester.pumpAndSettle();
-    expect(controller.page, 4);
+    expect(controller.page, 3);
     expect(
       tester
           .widget<IconButton>(

@@ -44,49 +44,55 @@ class _PlansScreenState extends State<PlansScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Planes')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: ListView.separated(
-                itemCount: planes.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (_, i) => Card(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    side: BorderSide(
-                        color: _selected == i
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.outline),
-                  ),
-                  child: RadioListTile(
-                    value: i,
-                    groupValue: _selected,
-                    onChanged: (v) => setState(() => _selected = v as int),
-                    title: Text(planes[i]['nombre']!),
-                    secondary: Text(planes[i]['precio']!),
+      body: RadioGroup<int>(
+        groupValue: _selected,
+        onChanged: (v) {
+          if (v != null) {
+            setState(() => _selected = v);
+          }
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ListView.separated(
+                  itemCount: planes.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (_, i) => Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: BorderSide(
+                          color: _selected == i
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.outline),
+                    ),
+                    child: RadioListTile<int>(
+                      value: i,
+                      title: Text(planes[i]['nombre']!),
+                      secondary: Text(planes[i]['precio']!),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const Text(
-              'Renovación automática. Cancela cuando quieras.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-            const SizedBox(height: 12),
-            PrimaryButton(
-              label: 'SUSCRIBIRME',
-              onPressed: () async {
-                await _saveSubscription();
-                if (!context.mounted) return;
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const PaymentScreen()));
-              },
-            ),
-          ],
+              const Text(
+                'Renovación automática. Cancela cuando quieras.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 12),
+              PrimaryButton(
+                label: 'SUSCRIBIRME',
+                onPressed: () async {
+                  await _saveSubscription();
+                  if (!context.mounted) return;
+                  Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const PaymentScreen()));
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

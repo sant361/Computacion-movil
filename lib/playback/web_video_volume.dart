@@ -1,7 +1,7 @@
 import 'dart:js_interop';
 
 @JS('applyVideoVolume')
-external JSBoolean _applyVideoVolume(JSNumber playerId, JSNumber level);
+external JSBoolean _applyVideoVolume(JSString source, JSNumber level);
 
-bool applyWebVideoVolume(int playerId, double level) =>
-    _applyVideoVolume(playerId.toJS, level.toJS).toDart;
+bool applyWebVideoVolume(String source, double level) =>
+    _applyVideoVolume(source.toJS, level.toJS).toDart;

@@ -40,9 +40,9 @@
   document.addEventListener('touchend', activateAudio, {passive: true});
   document.addEventListener('click', activateAudio);
 
-  window.applyVideoVolume = (playerId, level) => {
+  window.applyVideoVolume = (url, level) => {
     if (supportsVolume) return true;
-    const video = document.getElementById('videoElement-' + playerId);
+    const video = Array.from(document.querySelectorAll('video')).find(v => (v.currentSrc || v.src) === url);
     if (!video || !(window.AudioContext || window.webkitAudioContext)) return false;
     const source = new URL(video.currentSrc || video.src, location.href);
     if (source.origin !== location.origin) return false;

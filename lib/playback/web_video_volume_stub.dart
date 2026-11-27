@@ -1,1 +1,1 @@
-bool applyWebVideoVolume(int playerId, double level) => true;
+bool applyWebVideoVolume(String source, double level) => true;

@@ -319,8 +319,7 @@ class _ResultCard extends StatelessWidget {
           child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: Stack(fit: StackFit.expand, children: [
-                if (item.posterUrl.isNotEmpty)
-                  CatalogArtwork(url: item.posterUrl),
+                CatalogArtwork(url: item.posterUrl, title: item.title),
                 const Center(
                     child: Icon(Icons.play_circle_fill_rounded,
                         color: Colors.white, size: 42)),

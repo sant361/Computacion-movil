@@ -70,7 +70,8 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                 expandedHeight: 240,
                 pinned: true,
                 flexibleSpace: FlexibleSpaceBar(
-                    background: CatalogArtwork(url: item.posterUrl))),
+                    background: CatalogArtwork(
+                        url: item.posterUrl, title: item.title))),
             SliverPadding(
                 padding: const EdgeInsets.all(16),
                 sliver: SliverList(
@@ -80,9 +81,16 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                           fontSize: 24, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   Text(
-                      '${item.year} · ${item.genre} · ${item.language} · ${item.rating}',
-                      style: const TextStyle(color: Colors.grey)),
-                  if (episodes.isEmpty) Text('${item.durationMinutes} minutos'),
+                    [
+                      if (item.year > 0) item.year.toString(),
+                      item.genre,
+                      item.language,
+                      item.rating,
+                    ].join(' · '),
+                    style: const TextStyle(color: Colors.grey),
+                  ),
+                  if (episodes.isEmpty && item.durationMinutes > 0)
+                    Text('${item.durationMinutes} minutos'),
                   const SizedBox(height: 16),
                   Text(item.description.isEmpty
                       ? 'La sinopsis todavía no está disponible.'

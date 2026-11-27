@@ -51,7 +51,8 @@ class MyListScreen extends StatelessWidget {
                             height: 72,
                             child: ClipRRect(
                                 borderRadius: BorderRadius.circular(6),
-                                child: CatalogArtwork(url: item.posterUrl))),
+                                child: CatalogArtwork(
+                                    url: item.posterUrl, title: item.title))),
                         title: Text(item.title),
                         subtitle: Text('${item.genre} · ${item.year}'),
                         onTap: () => Navigator.push(

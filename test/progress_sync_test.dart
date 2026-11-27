@@ -10,9 +10,11 @@ class MemoryProgressStore implements ProgressStore {
   bool offline = false;
   Completer<void>? firstRead;
   int writes = 0;
+  int watchCalls = 0;
 
   @override
   Stream<List<SyncedProgress>> watch(String userId) async* {
+    watchCalls++;
     if (firstRead != null) await firstRead!.future;
     yield records[userId]?.values.toList() ?? [];
     await for (final _ in events.stream) {
@@ -40,11 +42,12 @@ void main() {
   late MemoryProgressStore store;
   final states = <AppState>[];
 
-  Future<AppState> device(String uid) async {
+  Future<AppState> device(String uid, {bool startProgressSync = true}) async {
     final state =
         AppState(progressStore: store, authenticatedUserId: () => uid);
     states.add(state);
     await state.loadProfiles(uid);
+    if (startProgressSync) await state.prepareWatchProgress('Serie');
     await settleSync();
     return state;
   }
@@ -59,6 +62,16 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     store = MemoryProgressStore();
+  });
+
+  test('un perfil nuevo no sincroniza hasta necesitar consultar progreso',
+      () async {
+    final state = await device('cuenta', startProgressSync: false);
+    expect(store.watchCalls, 0);
+
+    await state.prepareWatchProgress('Serie');
+    await settleSync();
+    expect(store.watchCalls, 1);
   });
 
   tearDown(() async {
@@ -187,7 +200,7 @@ void main() {
           durationMs: 100000,
           updatedAt: 100)
     };
-    final state = await device('cuenta');
+    final state = await device('cuenta', startProgressSync: false);
     var completed = false;
     final prepared = state.prepareWatchProgress('Serie').then((value) {
       completed = true;
@@ -215,16 +228,16 @@ void main() {
   test('el progreso recibido también personaliza las recomendaciones',
       () async {
     final first = await device('cuenta');
-    final second = await device('cuenta');
-    await first.saveWatchProgress('Risas en el aire',
-        const Duration(seconds: 20), const Duration(seconds: 100),
+    final second = await device('cuenta', startProgressSync: false);
+    await first.saveWatchProgress(
+        'The Office', const Duration(seconds: 20), const Duration(seconds: 100),
         scope: first.playbackScope);
     await first.syncWatchProgress();
+    await second.prepareWatchProgress('The Office');
     await settleSync();
     expect(second.hasViewingHistory, isTrue);
     expect(second.recommendations.first.genre, 'Comedia');
-    expect(
-        second.recommendations.any((item) => item.title == 'Risas en el aire'),
+    expect(second.recommendations.any((item) => item.title == 'The Office'),
         isFalse);
   });
 

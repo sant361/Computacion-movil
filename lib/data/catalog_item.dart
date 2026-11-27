@@ -214,12 +214,12 @@ const List<String> parentalRatings = ['TP', '+14', '+18'];
 const List<CatalogItem> sampleCatalog = [
   CatalogItem(id: 'cocardo', title: 'Cocardo y sus helados', genre: 'Comedia',
     year: 2026, durationMinutes: 22, posterUrl: 'assets/series/cocardo.jpg',
-    description: 'La recopilación de Cocardo y sus helados en cuatro partes.',
+    description: 'Cocardo y los helados.',
     episodes: [
-      CatalogEpisode(id: 'cocardo-1', number: 1, title: 'Parte 1', durationMinutes: 6, videoUrl: 'assets/cocardo/parte-1-vertical.mp4'),
-      CatalogEpisode(id: 'cocardo-2', number: 2, title: 'Parte 2', durationMinutes: 5, videoUrl: 'assets/cocardo/parte-2-vertical.mp4'),
-      CatalogEpisode(id: 'cocardo-3', number: 3, title: 'Parte 3', durationMinutes: 5, videoUrl: 'assets/cocardo/parte-3-vertical.mp4'),
-      CatalogEpisode(id: 'cocardo-4', number: 4, title: 'Parte 4', durationMinutes: 6, videoUrl: 'assets/cocardo/parte-4-vertical.mp4'),
+      CatalogEpisode(id: 'cocardo-1', number: 1, title: 'Mal dia para ser una uva', durationMinutes: 6, videoUrl: 'assets/cocardo/parte-1-vertical.mp4'),
+      CatalogEpisode(id: 'cocardo-2', number: 2, title: 'Nuevos sabores', durationMinutes: 5, videoUrl: 'assets/cocardo/parte-2-vertical.mp4'),
+      CatalogEpisode(id: 'cocardo-3', number: 3, title: 'No sabes quien soy en verdad', durationMinutes: 5, videoUrl: 'assets/cocardo/parte-3-vertical.mp4'),
+      CatalogEpisode(id: 'cocardo-4', number: 4, title: 'El fin de una era', durationMinutes: 6, videoUrl: 'assets/cocardo/parte-4-vertical.mp4'),
     ]),
   CatalogItem(id: 'stranger-things', title: 'Stranger Things', genre: 'Suspenso', year: 2016, language: 'Inglés', durationMinutes: 50, posterUrl: 'assets/series/stranger-things.jpg'),
   CatalogItem(id: 'the-office', title: 'The Office', genre: 'Comedia', year: 2005, language: 'Inglés', durationMinutes: 22, posterUrl: 'assets/series/the-office.jpg'),

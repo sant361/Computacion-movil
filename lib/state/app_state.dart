@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/catalog_item.dart';
+import '../data/fruti_series_catalog.dart';
 import '../services/account_settings_store.dart';
 import '../services/progress_store.dart';
 import '../services/profile_store.dart';
@@ -87,6 +88,18 @@ class AppState extends ChangeNotifier {
     _progressSyncError = null;
   }
 
+  bool _hasLocalProgress(String uid) => _watchHistory.entries.any((entry) {
+        final scope = jsonDecode(entry.key) as List;
+        return scope.isNotEmpty && scope.first == uid && entry.value.isNotEmpty;
+      });
+
+  void _ensureProgressSync() {
+    if (_syncReady) return;
+    if (_firstProgressSnapshot == null || _progressSyncError != null) {
+      _startProgressSync();
+    }
+  }
+
   void _startProgressSync() {
     _stopProgressSync();
     final uid = _profileUserId;
@@ -156,6 +169,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<WatchProgress?> prepareWatchProgress(String title) async {
+    _ensureProgressSync();
     final first = _firstProgressSnapshot;
     if (!_syncReady && first != null) {
       try {
@@ -878,6 +892,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     await _persistWatchHistory();
     await _persistLibrary();
+    _ensureProgressSync();
   }
 
   void _loadWatchHistory(SharedPreferences prefs) {
@@ -931,7 +946,10 @@ class AppState extends ChangeNotifier {
 
   // Mientras se carga desde Firestore (o si falla la conexión), la app
   // muestra este catálogo de muestra para que nunca se vea vacía.
-  List<CatalogItem> _catalog = sampleCatalog;
+  List<CatalogItem> _catalog = [
+    ...sampleCatalog,
+    ...frutiSeriesCatalog,
+  ];
 
   /// Catálogo visible: ya sin lo que supere la clasificación máxima del
   /// control parental.
@@ -1274,10 +1292,14 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<CatalogItem> _withBuiltInSeries(Iterable<CatalogItem> items) => [
-    ...sampleCatalog,
-    ...items.where((item) => !sampleCatalog.any((series) => series.title == item.title)),
-  ];
+  List<CatalogItem> _withBuiltInSeries(Iterable<CatalogItem> items) {
+    final builtIn = [...sampleCatalog, ...frutiSeriesCatalog];
+    return [
+      ...builtIn,
+      ...items.where(
+          (item) => !builtIn.any((series) => series.title == item.title)),
+    ];
+  }
 
   String? catalogError;
   void _restoreCatalogCache(SharedPreferences prefs) {
@@ -1352,7 +1374,7 @@ class AppState extends ChangeNotifier {
     await _loadProfileDetails();
     notifyListeners();
     await _persistProfiles();
-    _startProgressSync();
+    if (_hasLocalProgress(userId)) _startProgressSync();
     _startProfileSync();
   }
 

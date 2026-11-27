@@ -148,16 +148,20 @@ class _ContentPanelScreenState extends State<ContentPanelScreen> {
                                     'Agrega el primer título del catálogo.')),
                           ...appState.adminCatalog.map((item) => Card(
                               child: ListTile(
-                                  leading: item.posterUrl.isEmpty
-                                      ? const Icon(Icons.movie_outlined)
-                                      : SizedBox(
-                                          width: 40,
-                                          height: 56,
-                                          child: CatalogArtwork(url: item.posterUrl)),
+                                  leading: SizedBox(
+                                      width: 40,
+                                      height: 56,
+                                      child: CatalogArtwork(
+                                          url: item.posterUrl,
+                                          title: item.title)),
                                   title: Text(item.title),
-                                  subtitle: Text(
-                                      '${item.genre} · ${item.year} · ${item.rating}'
-                                      '${item.episodes.isEmpty ? '' : ' · ${item.episodes.length} episodios'}'),
+                                  subtitle: Text([
+                                    item.genre,
+                                    if (item.year > 0) item.year.toString(),
+                                    item.rating,
+                                    if (item.episodes.isNotEmpty)
+                                      '${item.episodes.length} episodios',
+                                  ].join(' · ')),
                                   onTap: _busy ? null : () => _edit(item),
                                   trailing: Row(
                                       mainAxisSize: MainAxisSize.min,

@@ -170,6 +170,22 @@ despliegue administrativo en esta sesión y las reglas no se han publicado.
 El alta de administradores se realiza desde un entorno administrativo confiable;
 la app no puede concederse ese permiso.
 
+### Crear una cuenta de administrador
+
+La app no puede dar permisos de administrador por sí sola; se hace en la
+consola de Firebase del proyecto:
+
+1. En la app, usa **Crear cuenta** con un correo real al que tengas acceso y
+   abre el enlace de verificación que llega (la app exige correo verificado;
+   una cuenta creada desde la consola con «Agregar usuario» no podría entrar).
+2. En Firebase Console → Authentication → Usuarios, copia el **UID** de esa cuenta.
+3. En Firestore Database → Datos, crea la colección `admins` (si no existe) y
+   agrega un documento cuyo **ID sea ese UID** (no uses ID automático), con el
+   campo `role` de tipo texto y valor `admin`.
+4. Cierra sesión e inicia sesión de nuevo. En Menú aparece **Panel de
+   administrador** (Contenido, Usuarios, Planes, Promociones, Analítica y
+   Región). Con un perfil infantil activo el panel no se muestra.
+
 Para verificar la integración real, publica las reglas, configura títulos con
 URLs propias y usa dos dispositivos con la misma cuenta: crea un perfil, cambia
 su avatar y comprueba la sincronización; reproduce un episodio, pausa y retómalo

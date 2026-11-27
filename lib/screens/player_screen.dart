@@ -362,12 +362,12 @@ class _PlayerScreenState extends State<PlayerScreen>
               ? 'Tráiler de ${widget.contentTitle}'
               : _episode?.title ?? widget.contentTitle)),
       body: LayoutBuilder(builder: (context, bounds) => ListView(
-        padding: _fullscreenOpen ? EdgeInsets.zero : const EdgeInsets.all(16),
+        padding: EdgeInsets.zero,
         physics: _fullscreenOpen ? const NeverScrollableScrollPhysics() : null,
         children: [
         SizedBox(
             height: _fullscreenOpen ? bounds.maxHeight :
-              ((bounds.maxWidth - 32) / (ready ? controller.value.aspectRatio : 16 / 9))
+              (bounds.maxWidth / (ready ? controller.value.aspectRatio : 16 / 9))
                 .clamp(0.0, bounds.maxHeight * 0.72).toDouble(),
             child: error != null
                 ? Center(
@@ -383,7 +383,17 @@ class _PlayerScreenState extends State<PlayerScreen>
                             ? controller.pause()
                             : controller.play(),
                         child: Stack(alignment: Alignment.center, children: [
-                          Center(child: AspectRatio(aspectRatio: controller.value.aspectRatio, child: VideoPlayer(controller))),
+                          Positioned.fill(
+                            child: FittedBox(
+                              fit: BoxFit.cover,
+                              clipBehavior: Clip.hardEdge,
+                              child: SizedBox(
+                                width: controller.value.aspectRatio * controller.value.size.height,
+                                height: controller.value.size.height,
+                                child: VideoPlayer(controller),
+                              ),
+                            ),
+                          ),
                           ValueListenableBuilder<CaptionPreferences>(
                               valueListenable: _captions,
                               builder: (_, settings, __) => Positioned(

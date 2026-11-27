@@ -139,7 +139,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
     final generation = ++_generation;
     final controller = widget.controllerFactory?.call(Uri.parse(source)) ??
-        VideoPlayerController.networkUrl(Uri.parse(source));
+        (source.startsWith('assets/cocardo/') ? VideoPlayerController.asset(source) : VideoPlayerController.networkUrl(Uri.parse(source)));
     _controller = controller;
     controller.addListener(_onPlaybackChanged);
     try {
@@ -308,19 +308,16 @@ class _PlayerScreenState extends State<PlayerScreen>
   Future<void> _fullscreen() async {
     final controller = _controller;
     if (!_canControl || controller == null) return;
-    _fullscreenOpen = true;
-    await Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => FullscreenPlayerScreen(
-                controller: controller, captions: _captions),
-            fullscreenDialog: true));
-    _fullscreenOpen = false;
-    if (!mounted) return;
-    if (_nextPending) {
-      _nextPending = false;
-      await _playNext();
-    }
+    if (_fullscreenOpen) return;
+    ModalRoute.of(context)!.addLocalHistoryEntry(LocalHistoryEntry(onRemove: () {
+      if (!mounted) return;
+      setState(() => _fullscreenOpen = false);
+      if (_nextPending) {
+        _nextPending = false;
+        unawaited(_playNext());
+      }
+    }));
+    setState(() => _fullscreenOpen = true);
   }
 
   void _seekBy(Duration offset) {
@@ -333,7 +330,7 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       unawaited(_saveProgress(sync: true));
       _controller?.pause();
     }
@@ -360,13 +357,18 @@ class _PlayerScreenState extends State<PlayerScreen>
     final item = _item;
     final next = item == null ? null : nextEpisode(item, _episode);
     return Scaffold(
-      appBar: AppBar(
+      appBar: _fullscreenOpen ? null : AppBar(
           title: Text(widget.trailer
               ? 'Tráiler de ${widget.contentTitle}'
               : _episode?.title ?? widget.contentTitle)),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        AspectRatio(
-            aspectRatio: ready ? controller.value.aspectRatio : 16 / 9,
+      body: LayoutBuilder(builder: (context, bounds) => ListView(
+        padding: _fullscreenOpen ? EdgeInsets.zero : const EdgeInsets.all(16),
+        physics: _fullscreenOpen ? const NeverScrollableScrollPhysics() : null,
+        children: [
+        SizedBox(
+            height: _fullscreenOpen ? bounds.maxHeight :
+              ((bounds.maxWidth - 32) / (ready ? controller.value.aspectRatio : 16 / 9))
+                .clamp(0.0, bounds.maxHeight * 0.72).toDouble(),
             child: error != null
                 ? Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -381,7 +383,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                             ? controller.pause()
                             : controller.play(),
                         child: Stack(alignment: Alignment.center, children: [
-                          VideoPlayer(controller),
+                          Center(child: AspectRatio(aspectRatio: controller.value.aspectRatio, child: VideoPlayer(controller))),
                           ValueListenableBuilder<CaptionPreferences>(
                               valueListenable: _captions,
                               builder: (_, settings, __) => Positioned(
@@ -398,8 +400,10 @@ class _PlayerScreenState extends State<PlayerScreen>
                           if (!controller.value.isPlaying)
                             const Icon(Icons.play_arrow,
                                 size: 56, color: Colors.white),
+                          if (_fullscreenOpen) Positioned.fill(child: FullscreenPlayerScreen(controller: controller)),
                         ]))
                     : const Center(child: CircularProgressIndicator())),
+        if (!_fullscreenOpen) ...[
         if (ready) ...[
           VideoProgressIndicator(controller, allowScrubbing: true),
           Text(
@@ -551,7 +555,8 @@ class _PlayerScreenState extends State<PlayerScreen>
                 label: const Text('Mi lista')),
           ]),
         ],
-      ]),
+        ],
+      ])),
     );
   }
 }

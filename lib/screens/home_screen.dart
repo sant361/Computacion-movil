@@ -578,7 +578,10 @@ class _FeaturedCard extends StatelessWidget {
                             runSpacing: 8,
                             children: [
                               FilledButton.icon(
-                                onPressed: onTap,
+                                onPressed: item.videoUrl.isEmpty && item.episodes.isEmpty
+                                    ? null
+                                    : () => Navigator.push(context, MaterialPageRoute(
+                                        builder: (_) => PlayerScreen(contentTitle: item.title))),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: Colors.white,
                                   foregroundColor: AppColors.background,

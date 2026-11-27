@@ -24,6 +24,7 @@ CatalogEpisode? nextEpisode(CatalogItem item, CatalogEpisode? current) {
 }
 
 bool isPlayableUrl(String value) {
+  if (sampleCatalog.first.episodes.any((e) => e.videoUrl == value)) return true;
   final uri = Uri.tryParse(value.trim());
   return uri != null &&
       (uri.scheme == 'https' || uri.scheme == 'http') &&

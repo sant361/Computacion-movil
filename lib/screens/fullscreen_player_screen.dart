@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
@@ -6,9 +5,8 @@ import '../playback/playback_support.dart';
 
 class FullscreenPlayerScreen extends StatefulWidget {
   const FullscreenPlayerScreen(
-      {super.key, required this.controller, this.captions});
+      {super.key, required this.controller});
   final VideoPlayerController controller;
-  final ValueListenable<CaptionPreferences>? captions;
   @override
   State<FullscreenPlayerScreen> createState() => _FullscreenPlayerScreenState();
 }
@@ -18,8 +16,6 @@ class _FullscreenPlayerScreenState extends State<FullscreenPlayerScreen> {
   void initState() {
     super.initState();
     widget.controller.addListener(_onTick);
-    SystemChrome.setPreferredOrientations(
-        [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
@@ -28,14 +24,13 @@ class _FullscreenPlayerScreenState extends State<FullscreenPlayerScreen> {
   }
 
   void _exitFullscreen() {
+    widget.controller.pause();
     Navigator.pop(context);
   }
 
   @override
   void dispose() {
     widget.controller.removeListener(_onTick);
-    SystemChrome.setPreferredOrientations(
-        [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -43,27 +38,7 @@ class _FullscreenPlayerScreenState extends State<FullscreenPlayerScreen> {
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-          child: Stack(alignment: Alignment.center, children: [
-        Center(
-            child: AspectRatio(
-                aspectRatio: controller.value.aspectRatio,
-                child: VideoPlayer(controller))),
-        if (widget.captions != null)
-          Positioned(
-              bottom: 110,
-              left: 24,
-              right: 24,
-              child: ValueListenableBuilder<CaptionPreferences>(
-                  valueListenable: widget.captions!,
-                  builder: (_, settings, __) => settings.enabled
-                      ? ClosedCaption(
-                          text: controller.value.caption.text,
-                          textStyle: TextStyle(
-                              color: Colors.white, fontSize: settings.fontSize))
-                      : const SizedBox.shrink())),
+    return SafeArea(child: Stack(children: [
         Positioned(
             top: 8,
             left: 8,
@@ -98,7 +73,6 @@ class _FullscreenPlayerScreenState extends State<FullscreenPlayerScreen> {
                     style: const TextStyle(color: Colors.white)),
               ]),
             ])),
-      ])),
-    );
+      ]));
   }
 }

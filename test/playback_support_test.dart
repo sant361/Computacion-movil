@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:video_player/video_player.dart' show VideoPlayer;
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -179,11 +180,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await appState.loadProfiles('prueba-player');
     await tester.pumpWidget(const MaterialApp(
-        home: PlayerScreen(contentTitle: 'Risas en el aire')));
+        home: PlayerScreen(contentTitle: 'The Office')));
     await tester.pumpAndSettle();
     expect(find.text('Este título todavía no tiene un video disponible.'),
         findsOneWidget);
-    expect(appState.watchProgress('Risas en el aire'), isNull);
+    expect(appState.watchProgress('The Office'), isNull);
     expect(tester.takeException(), isNull);
   });
 
@@ -339,6 +340,19 @@ void main() {
     await tester
         .pumpWidget(MaterialApp(home: PlayerScreen(contentTitle: item.title)));
     await pumpPlayback(tester);
+    final surface = tester.element(find.byType(VideoPlayer));
+    final controller = tester.widget<VideoPlayer>(find.byType(VideoPlayer)).controller;
+    await tester.tap(find.byTooltip('Pantalla completa'));
+    await tester.pumpAndSettle();
+    expect(tester.element(find.byType(VideoPlayer)), same(surface));
+    expect(controller.value.isPlaying, isTrue);
+    await tester.tap(find.byTooltip('Salir de pantalla completa'));
+    await tester.pumpAndSettle();
+    expect(controller.value.isPlaying, isFalse);
+    await tester.tap(find.byTooltip('Reproducir'));
+    await tester.pump();
+    expect(tester.element(find.byType(VideoPlayer)), same(surface));
+    expect(controller.value.isPlaying, isTrue);
     await tester.tap(find.byTooltip('Pantalla completa'));
     await tester.pumpAndSettle();
     expect(find.byType(FullscreenPlayerScreen), findsOneWidget);

@@ -2,6 +2,7 @@ import '../../l10n/app_text.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../services/user_store.dart';
+import '../../utils/auth_input_policy.dart';
 import '../../widgets/primary_button.dart';
 import 'email_verification_screen.dart';
 
@@ -23,6 +24,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _loading = false;
   bool _hidePassword = true;
   bool _hideConfirmation = true;
+  bool _nameCharactersRejected = false;
+  bool _emailCharactersRejected = false;
+  bool _passwordCharactersRejected = false;
+  bool _confirmationCharactersRejected = false;
   String? _errorMessage;
 
   @override
@@ -48,7 +53,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    final formIsValid = _formKey.currentState!.validate();
+    _nameCharactersRejected = false;
+    _emailCharactersRejected = false;
+    _passwordCharactersRejected = false;
+    _confirmationCharactersRejected = false;
+    if (!formIsValid || !isAllowedEmailAddress(_emailController.text)) return;
     if (!_acceptedTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -87,13 +97,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 EmailVerificationScreen(email: _emailController.text.trim())),
       );
     } on FirebaseAuthException catch (e) {
-      if (mounted) setState(() => _errorMessage = accountCreated
-          ? 'La cuenta ya existe. Inicia sesión para continuar con la verificación.'
-          : _mensajeDeError(e));
+      if (mounted)
+        setState(() => _errorMessage = accountCreated
+            ? 'La cuenta ya existe. Inicia sesión para continuar con la verificación.'
+            : _mensajeDeError(e));
     } catch (_) {
-      if (mounted) setState(() => _errorMessage = accountCreated
-          ? 'Cuenta creada. Inicia sesión para reintentar el guardado de tus datos.'
-          : 'No se pudo completar el registro. Inténtalo de nuevo.');
+      if (mounted)
+        setState(() => _errorMessage = accountCreated
+            ? 'Cuenta creada. Inicia sesión para reintentar el guardado de tus datos.'
+            : 'No se pudo completar el registro. Inténtalo de nuevo.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -112,34 +124,54 @@ class _RegisterScreenState extends State<RegisterScreen> {
             children: [
               TextFormField(
                 controller: _nameController,
-                maxLength: 200,
-                decoration:
-                    InputDecoration(labelText: tr(context, 'Nombre completo')),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? tr(context, 'Ingresa tu nombre')
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _emailController,
-                decoration: InputDecoration(
-                    labelText: tr(context, 'Correo electrónico')),
-                keyboardType: TextInputType.emailAddress,
+                maxLength: 30,
+                inputFormatters: [
+                  alphabeticNameFormatter(
+                    onRejected: () => _nameCharactersRejected = true,
+                  ),
+                ],
+                decoration: InputDecoration(labelText: tr(context, 'Nombre')),
                 validator: (v) {
-                  if (v == null || v.trim().isEmpty) {
-                    return tr(context, 'Ingresa tu correo');
+                  if (_nameCharactersRejected) {
+                    return tr(context,
+                        'Usa solo letras y espacios en el nombre (máximo 30 caracteres).');
                   }
-                  final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-                  if (!emailPattern.hasMatch(v.trim())) {
-                    return tr(context, 'Correo no válido');
+                  if (v == null || v.trim().isEmpty) {
+                    return tr(context, 'Ingresa tu nombre');
+                  }
+                  if (!isValidAlphabeticName(v)) {
+                    return tr(context,
+                        'Usa solo letras y espacios en el nombre (máximo 30 caracteres).');
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 12),
               TextFormField(
+                controller: _emailController,
+                inputFormatters: [
+                  emailCharactersFormatter(
+                    onRejected: () => _emailCharactersRejected = true,
+                  ),
+                ],
+                decoration: InputDecoration(
+                    labelText: tr(context, 'Correo electrónico')),
+                keyboardType: TextInputType.emailAddress,
+                validator: (v) {
+                  final error = validateEmailAddress(v,
+                      invalidCharactersAttempted: _emailCharactersRejected);
+                  return error == null ? null : tr(context, error);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
                 controller: _passwordController,
                 onChanged: (_) => setState(() {}),
+                inputFormatters: [
+                  noWhitespaceFormatter(
+                    onRejected: () => _passwordCharactersRejected = true,
+                  ),
+                ],
                 autofillHints: const [AutofillHints.newPassword],
                 autocorrect: false,
                 enableSuggestions: false,
@@ -165,6 +197,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 obscureText: _hidePassword,
                 validator: (v) {
+                  if (_passwordCharactersRejected ||
+                      (v != null && hasWhitespace(v))) {
+                    return tr(
+                        context, 'La contraseña no debe contener espacios.');
+                  }
                   if (v == null || v.isEmpty) {
                     return tr(context, 'Ingresa una contraseña');
                   }
@@ -177,6 +214,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _confirmPasswordController,
+                inputFormatters: [
+                  noWhitespaceFormatter(
+                    onRejected: () => _confirmationCharactersRejected = true,
+                  ),
+                ],
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: InputDecoration(
@@ -195,9 +237,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                 ),
                 obscureText: _hideConfirmation,
-                validator: (v) => (v != _passwordController.text)
-                    ? tr(context, 'Las contraseñas no coinciden')
-                    : null,
+                validator: (v) {
+                  if (_confirmationCharactersRejected ||
+                      (v != null && hasWhitespace(v))) {
+                    return tr(
+                        context, 'La contraseña no debe contener espacios.');
+                  }
+                  return v != _passwordController.text
+                      ? tr(context, 'Las contraseñas no coinciden')
+                      : null;
+                },
               ),
               if (_errorMessage != null) ...[
                 const SizedBox(height: 8),

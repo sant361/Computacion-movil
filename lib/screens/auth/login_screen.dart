@@ -4,14 +4,12 @@ import 'package:flutter/material.dart';
 import '../../services/user_store.dart';
 import '../../widgets/primary_button.dart';
 import '../../state/app_state.dart';
+import '../../utils/auth_input_policy.dart';
 import '../home_screen.dart';
 import 'email_verification_screen.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
 import '../admin/language_screen.dart';
-
-const _demoEmail = 'usuario_demo@correo.com';
-const _demoPassword = 'Demo1234';
 
 /// Req. 1, 2, 3, 5: inicio de sesión real con Firebase Authentication.
 class LoginScreen extends StatefulWidget {
@@ -28,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _rememberMe = false;
   bool _obscurePassword = true;
   bool _loading = false;
+  bool _emailCharactersRejected = false;
   String? _errorMessage;
 
   @override
@@ -35,11 +34,6 @@ class _LoginScreenState extends State<LoginScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
-  }
-
-  void _autofill() {
-    _emailController.text = _demoEmail;
-    _passwordController.text = _demoPassword;
   }
 
   /// Traduce los códigos de error de Firebase a mensajes claros en español.
@@ -62,9 +56,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    final formIsValid = _formKey.currentState!.validate();
+    _emailCharactersRejected = false;
+    if (!formIsValid) return;
 
     setState(() {
       _loading = true;
@@ -108,8 +102,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } on FirebaseAuthException catch (e) {
       if (mounted) setState(() => _errorMessage = _mensajeDeError(e));
     } catch (_) {
-      if (mounted) setState(() => _errorMessage =
-          'No se pudo sincronizar tu cuenta. Comprueba la conexión y vuelve a entrar.');
+      if (mounted)
+        setState(() => _errorMessage =
+            'No se pudo sincronizar tu cuenta. Comprueba la conexión y vuelve a entrar.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -141,19 +136,20 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 24),
                 TextFormField(
                   controller: _emailController,
+                  inputFormatters: [
+                    emailCharactersFormatter(
+                      onRejected: () => _emailCharactersRejected = true,
+                    ),
+                  ],
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.person_outline),
                     labelText: tr(context, 'Correo electrónico'),
                   ),
                   validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return tr(context, 'Ingresa tu correo');
-                    }
-                    if (!v.contains('@')) {
-                      return tr(context, 'Ingresa un correo válido');
-                    }
-                    return null;
+                    final error = validateEmailAddress(v,
+                        invalidCharactersAttempted: _emailCharactersRejected);
+                    return error == null ? null : tr(context, error);
                   },
                 ),
                 const SizedBox(height: 12),
@@ -208,12 +204,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 _loading
                     ? const Center(child: CircularProgressIndicator())
                     : PrimaryButton(label: 'LOGIN', onPressed: _submit),
-                const SizedBox(height: 16),
-                OutlinedButton(
-                  onPressed:
-                      _autofill, // req. 2 — autocompletar datos de prueba.
-                  child: const AppText('Autocompletar datos'),
-                ),
                 const SizedBox(height: 24),
                 Center(
                   child: TextButton(

@@ -1,6 +1,7 @@
 import '../../l10n/app_text.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../../utils/auth_input_policy.dart';
 import '../../widgets/primary_button.dart';
 
 /// Req. 5: recuperación de contraseña real con Firebase Authentication.
@@ -15,6 +16,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   bool _loading = false;
+  bool _emailCharactersRejected = false;
 
   @override
   void dispose() {
@@ -23,7 +25,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    final formIsValid = _formKey.currentState!.validate();
+    _emailCharactersRejected = false;
+    if (!formIsValid) return;
 
     setState(() => _loading = true);
     try {
@@ -59,18 +63,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             children: [
               TextFormField(
                 controller: _emailController,
+                inputFormatters: [
+                  emailCharactersFormatter(
+                    onRejected: () => _emailCharactersRejected = true,
+                  ),
+                ],
                 decoration: InputDecoration(
                     labelText: tr(context, 'Correo electrónico')),
                 keyboardType: TextInputType.emailAddress,
                 validator: (v) {
-                  if (v == null || v.trim().isEmpty) {
-                    return tr(context, 'Ingresa tu correo');
-                  }
-                  final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-                  if (!emailPattern.hasMatch(v.trim())) {
-                    return tr(context, 'Correo no válido');
-                  }
-                  return null;
+                  final error = validateEmailAddress(v,
+                      invalidCharactersAttempted: _emailCharactersRejected);
+                  return error == null ? null : tr(context, error);
                 },
               ),
               const SizedBox(height: 16),

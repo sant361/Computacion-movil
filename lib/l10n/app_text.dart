@@ -88,6 +88,46 @@ class AppText extends StatelessWidget {
 }
 
 const Map<String, Map<String, String>> _translations = {
+  "Actualizar correo": {"en": "Update email", "fr": "Mettre à jour l’e-mail"},
+  "Actualizando correo...": {
+    "en": "Updating email...",
+    "fr": "Mise à jour de l’e-mail..."
+  },
+  "Corregir correo": {"en": "Correct email", "fr": "Corriger l’e-mail"},
+  "Enviamos un enlace para confirmar el nuevo correo. La cuenta se actualizará al abrirlo.":
+      {
+    "en":
+        "We sent a link to confirm the new email. Your account will update when you open it.",
+    "fr":
+        "Un lien de confirmation a été envoyé à la nouvelle adresse. Votre compte sera mis à jour lorsque vous l’ouvrirez."
+  },
+  "Demasiados intentos. Espera un momento e intenta de nuevo.": {
+    "en": "Too many attempts. Wait a moment and try again.",
+    "fr": "Trop de tentatives. Patientez un instant et réessayez."
+  },
+  "El correo ya está asociado a otra cuenta.": {
+    "en": "That email is already associated with another account.",
+    "fr": "Cette adresse e-mail est déjà associée à un autre compte."
+  },
+  "Escribe un correo diferente.": {
+    "en": "Enter a different email address.",
+    "fr": "Saisissez une autre adresse e-mail."
+  },
+  "No se pudo actualizar el correo. Comprueba tu conexión e intenta de nuevo.":
+      {
+    "en": "Could not update the email. Check your connection and try again.",
+    "fr":
+        "Impossible de mettre à jour l’e-mail. Vérifiez votre connexion et réessayez."
+  },
+  "No se pudo actualizar el correo": {
+    "en": "Could not update the email",
+    "fr": "Impossible de mettre à jour l’e-mail"
+  },
+  "Volver al inicio": {"en": "Back to sign in", "fr": "Retour à la connexion"},
+  "Vuelve a iniciar sesión e intenta corregir el correo.": {
+    "en": "Sign in again and try correcting the email.",
+    "fr": "Reconnectez-vous et réessayez de corriger l’e-mail."
+  },
   "No hay una sesión activa. Vuelve a iniciar sesión.": {
     "en": "No active session. Sign in again.",
     "fr": "Aucune session active. Reconnectez-vous."
@@ -134,6 +174,27 @@ const Map<String, Map<String, String>> _translations = {
     "en": "Minimum length reached",
     "fr": "Longueur minimale atteinte"
   },
+  "Acceso gratuito. No se realizará ningún cobro.": {
+    "en": "Free access. You will not be charged.",
+    "fr": "Accès gratuit. Aucun paiement ne sera prélevé."
+  },
+  "Básico": {"en": "Basic", "fr": "Basique"},
+  "Cargando...": {"en": "Loading...", "fr": "Chargement..."},
+  "Cargando plan...": {
+    "en": "Loading plan...",
+    "fr": "Chargement de l’offre..."
+  },
+  "Free": {"en": "Free", "fr": "Gratuit"},
+  "No se pudo cargar el plan. Intenta de nuevo.": {
+    "en": "Could not load the plan. Try again.",
+    "fr": "Impossible de charger l’offre. Réessayez."
+  },
+  "Plan gratuito. No tienes un plan de pago activo.": {
+    "en": "Free plan. You do not have an active paid plan.",
+    "fr": "Offre gratuite. Vous n’avez pas d’abonnement payant actif."
+  },
+  "Plan no disponible": {"en": "Plan unavailable", "fr": "Offre indisponible"},
+  "Plan Free": {"en": "Free plan", "fr": "Offre gratuite"},
   "Usa al menos 6 caracteres": {
     "en": "Use at least 6 characters",
     "fr": "Utilisez au moins 6 caractères"
@@ -250,10 +311,6 @@ const Map<String, Map<String, String>> _translations = {
     "fr": "Mot de passe oublié ?"
   },
   "Recordarme": {"en": "Remember me", "fr": "Se souvenir de moi"},
-  "Autocompletar datos": {
-    "en": "Autofill details",
-    "fr": "Remplir automatiquement"
-  },
   "¿No tienes cuenta? Regístrate": {
     "en": "No account? Sign up",
     "fr": "Pas de compte ? Inscrivez-vous"
@@ -295,7 +352,31 @@ const Map<String, Map<String, String>> _translations = {
     "fr": "Trop de tentatives. Réessayez plus tard."
   },
   "Crear cuenta": {"en": "Create account", "fr": "Créer un compte"},
-  "Nombre completo": {"en": "Full name", "fr": "Nom complet"},
+  "Nombre": {"en": "Name", "fr": "Prénom"},
+  "Usa solo letras y espacios en el nombre (máximo 30 caracteres).": {
+    "en": "Use only letters and spaces for the name (maximum 30 characters).",
+    "fr":
+        "Utilisez uniquement des lettres et des espaces pour le nom (30 caractères maximum)."
+  },
+  "Antes de @, solo usa letras, números, punto (.) y guion bajo (_).": {
+    "en":
+        "Before @, use only letters, numbers, periods (.), and underscores (_).",
+    "fr":
+        "Avant @, utilisez uniquement des lettres, chiffres, points (.) et tirets bas (_)."
+  },
+  "El correo debe terminar en @gmail.com, @hotmail.com o @outlook.com.": {
+    "en": "The email must end in @gmail.com, @hotmail.com, or @outlook.com.",
+    "fr":
+        "L’adresse e-mail doit se terminer par @gmail.com, @hotmail.com ou @outlook.com."
+  },
+  "Escribe un correo válido.": {
+    "en": "Enter a valid email address.",
+    "fr": "Saisissez une adresse e-mail valide."
+  },
+  "La contraseña no debe contener espacios.": {
+    "en": "The password must not contain spaces.",
+    "fr": "Le mot de passe ne doit pas contenir d’espaces."
+  },
   "Ingresa tu nombre": {"en": "Enter your name", "fr": "Saisissez votre nom"},
   "Confirmar contraseña": {
     "en": "Confirm password",

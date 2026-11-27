@@ -14,7 +14,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
   }
 
-  testWidgets('muestra los campos de usuario y contraseña, y el botón LOGIN', (tester) async {
+  testWidgets('muestra los campos de usuario y contraseña, y el botón LOGIN',
+      (tester) async {
     await pumpLogin(tester);
 
     expect(find.text('Correo electrónico'), findsOneWidget);
@@ -22,7 +23,9 @@ void main() {
     expect(find.text('LOGIN'), findsOneWidget);
   });
 
-  testWidgets('muestra errores de validación si se intenta entrar con campos vacíos', (tester) async {
+  testWidgets(
+      'muestra errores de validación si se intenta entrar con campos vacíos',
+      (tester) async {
     await pumpLogin(tester);
 
     await tester.tap(find.text('LOGIN'));
@@ -32,16 +35,41 @@ void main() {
     expect(find.text('Ingresa tu contraseña'), findsOneWidget);
   });
 
-  testWidgets('el botón "Autocompletar datos" llena los campos', (tester) async {
+  testWidgets('rechaza dominios de correo que no están permitidos',
+      (tester) async {
     await pumpLogin(tester);
 
-    await tester.tap(find.text('Autocompletar datos'));
+    await tester.enterText(
+        find.byType(TextFormField).first, 'persona@example.com');
+    await tester.tap(find.text('LOGIN'));
     await tester.pump();
 
-    expect(find.text('usuario_demo@correo.com'), findsOneWidget);
+    expect(
+      find.text(
+          'El correo debe terminar en @gmail.com, @hotmail.com o @outlook.com.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('el ícono del ojo alterna si la contraseña se ve o no', (tester) async {
+  testWidgets('avisa al intentar escribir símbolos en el correo',
+      (tester) async {
+    await pumpLogin(tester);
+
+    final emailField = find.byType(TextFormField).first;
+    await tester.enterText(emailField, 'persona+tag@gmail.com');
+    await tester.tap(find.text('LOGIN'));
+    await tester.pump();
+
+    expect(tester.widget<TextFormField>(emailField).controller!.text, isEmpty);
+    expect(
+      find.text(
+          'Antes de @, solo usa letras, números, punto (.) y guion bajo (_).'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('el ícono del ojo alterna si la contraseña se ve o no',
+      (tester) async {
     await pumpLogin(tester);
 
     expect(find.byIcon(Icons.visibility_off), findsOneWidget);

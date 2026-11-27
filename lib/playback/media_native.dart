@@ -5,8 +5,9 @@ bool get mediaOffline => false;
 void resetMedia() {}
 Future<void> saveMedia(String source, String scope) async {
   final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-  if (!manifest.listAssets().contains(source))
+  if (!manifest.listAssets().contains(source)) {
     throw StateError('Archivo no disponible');
+  }
 }
 
 Future<void> removeMedia(String source, String scope) async {}

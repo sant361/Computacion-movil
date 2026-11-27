@@ -10,3 +10,4 @@ android/.gradle/
 # Archivos generados o temporales
 *.patch
 .flutter-plugins-dependencies
+.firebase/

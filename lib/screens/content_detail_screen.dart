@@ -1,3 +1,4 @@
+import '../widgets/catalog_artwork.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../data/catalog_item.dart';
@@ -69,16 +70,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                 expandedHeight: 240,
                 pinned: true,
                 flexibleSpace: FlexibleSpaceBar(
-                    background: item.posterUrl.isNotEmpty
-                        ? Image.network(item.posterUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Center(
-                                child: Icon(Icons.movie_outlined, size: 64)))
-                        : const ColoredBox(
-                            color: Color(0xFF132237),
-                            child: Center(
-                                child: Icon(Icons.movie_outlined,
-                                    size: 64, color: Colors.white70))))),
+                    background: CatalogArtwork(url: item.posterUrl))),
             SliverPadding(
                 padding: const EdgeInsets.all(16),
                 sliver: SliverList(

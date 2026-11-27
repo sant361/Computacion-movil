@@ -106,7 +106,7 @@ class CatalogItem {
       return 'Revisa la clasificación por edad.';
     }
     bool validUrl(String value) {
-      if (value.isEmpty) return true;
+      if (value.isEmpty || sampleCatalog.any((item) => item.posterUrl == value || item.episodes.any((episode) => episode.videoUrl == value))) return true;
       final uri = Uri.tryParse(value);
       return uri != null &&
           ['http', 'https'].contains(uri.scheme) &&
@@ -212,214 +212,16 @@ class CatalogItem {
 /// Clasificaciones de menor a mayor restricción.
 const List<String> parentalRatings = ['TP', '+14', '+18'];
 const List<CatalogItem> sampleCatalog = [
-  CatalogItem(
-      title: 'Risas en el aire',
-      genre: 'Comedia',
-      year: 2024,
-      language: 'Español',
-      durationMinutes: 85),
-  CatalogItem(
-      title: 'La última broma',
-      genre: 'Comedia',
-      year: 2022,
-      language: 'Inglés',
-      durationMinutes: 92),
-  CatalogItem(
-      title: 'El silencio del lago',
-      genre: 'Suspenso',
-      year: 2025,
-      language: 'Francés',
-      durationMinutes: 119),
-  CatalogItem(
-      title: 'Sombras en la niebla',
-      genre: 'Suspenso',
-      year: 2021,
-      language: 'Español',
-      durationMinutes: 126),
-  CatalogItem(
-      title: 'Furia desatada',
-      genre: 'Acción',
-      year: 2026,
-      language: 'Inglés',
-      durationMinutes: 128),
-  CatalogItem(
-      title: 'Operación relámpago',
-      genre: 'Acción',
-      year: 2023,
-      language: 'Francés',
-      durationMinutes: 135),
-  CatalogItem(
-      title: 'Aventuras de Pipo',
-      genre: 'Infantil',
-      year: 2024,
-      language: 'Español',
-      durationMinutes: 45),
-  CatalogItem(
-      title: 'El reino de los juguetes',
-      genre: 'Infantil',
-      year: 2020,
-      language: 'Inglés',
-      durationMinutes: 52),
-  CatalogItem(
-      title: 'Cartas al atardecer',
-      genre: 'Romance',
-      year: 2025,
-      language: 'Francés',
-      durationMinutes: 104),
-  CatalogItem(
-      title: 'Un café contigo',
-      genre: 'Romance',
-      year: 2022,
-      language: 'Español',
-      durationMinutes: 90),
-  CatalogItem(
-      title: 'Vecinos sin remedio',
-      genre: 'Comedia',
-      year: 2022,
-      language: 'Inglés',
-      durationMinutes: 91),
-  CatalogItem(
-      title: 'La oficina del caos',
-      genre: 'Comedia',
-      year: 2023,
-      language: 'Francés',
-      durationMinutes: 98),
-  CatalogItem(
-      title: 'Familia de otro mundo',
-      genre: 'Comedia',
-      year: 2024,
-      language: 'Español',
-      durationMinutes: 89),
-  CatalogItem(
-      title: 'Turno de risas',
-      genre: 'Comedia',
-      year: 2025,
-      language: 'Inglés',
-      durationMinutes: 96),
-  CatalogItem(
-      title: 'Un lío de amigos',
-      genre: 'Comedia',
-      year: 2026,
-      language: 'Francés',
-      durationMinutes: 87),
-  CatalogItem(
-      title: 'La casa del acantilado',
-      genre: 'Suspenso',
-      year: 2022,
-      language: 'Español',
-      durationMinutes: 106),
-  CatalogItem(
-      title: 'El último testigo',
-      genre: 'Suspenso',
-      year: 2023,
-      language: 'Inglés',
-      durationMinutes: 113),
-  CatalogItem(
-      title: 'Habitación 309',
-      genre: 'Suspenso',
-      year: 2024,
-      language: 'Francés',
-      durationMinutes: 120),
-  CatalogItem(
-      title: 'Detrás del espejo',
-      genre: 'Suspenso',
-      year: 2025,
-      language: 'Español',
-      durationMinutes: 127),
-  CatalogItem(
-      title: 'Código de silencio',
-      genre: 'Suspenso',
-      year: 2026,
-      language: 'Inglés',
-      durationMinutes: 108),
-  CatalogItem(
-      title: 'Frontera de fuego',
-      genre: 'Acción',
-      year: 2022,
-      language: 'Francés',
-      durationMinutes: 132),
-  CatalogItem(
-      title: 'Unidad especial',
-      genre: 'Acción',
-      year: 2023,
-      language: 'Español',
-      durationMinutes: 103),
-  CatalogItem(
-      title: 'Ruta de escape',
-      genre: 'Acción',
-      year: 2024,
-      language: 'Inglés',
-      durationMinutes: 110),
-  CatalogItem(
-      title: 'Cuenta regresiva',
-      genre: 'Acción',
-      year: 2025,
-      language: 'Francés',
-      durationMinutes: 117),
-  CatalogItem(
-      title: 'Misión horizonte',
-      genre: 'Acción',
-      year: 2026,
-      language: 'Español',
-      durationMinutes: 124),
-  CatalogItem(
-      title: 'Los amigos del bosque',
-      genre: 'Infantil',
-      year: 2022,
-      language: 'Inglés',
-      durationMinutes: 52),
-  CatalogItem(
-      title: 'Luna y las estrellas',
-      genre: 'Infantil',
-      year: 2023,
-      language: 'Francés',
-      durationMinutes: 59),
-  CatalogItem(
-      title: 'El tren de los colores',
-      genre: 'Infantil',
-      year: 2024,
-      language: 'Español',
-      durationMinutes: 45),
-  CatalogItem(
-      title: 'Pequeños exploradores',
-      genre: 'Infantil',
-      year: 2025,
-      language: 'Inglés',
-      durationMinutes: 52),
-  CatalogItem(
-      title: 'La isla de las nubes',
-      genre: 'Infantil',
-      year: 2026,
-      language: 'Francés',
-      durationMinutes: 59),
-  CatalogItem(
-      title: 'Después de la lluvia',
-      genre: 'Romance',
-      year: 2022,
-      language: 'Español',
-      durationMinutes: 90),
-  CatalogItem(
-      title: 'Nuestro próximo verano',
-      genre: 'Romance',
-      year: 2023,
-      language: 'Inglés',
-      durationMinutes: 97),
-  CatalogItem(
-      title: 'Dos destinos',
-      genre: 'Romance',
-      year: 2024,
-      language: 'Francés',
-      durationMinutes: 104),
-  CatalogItem(
-      title: 'La librería del amor',
-      genre: 'Romance',
-      year: 2025,
-      language: 'Español',
-      durationMinutes: 90),
-  CatalogItem(
-      title: 'Promesas de abril',
-      genre: 'Romance',
-      year: 2026,
-      language: 'Inglés',
-      durationMinutes: 97),
+  CatalogItem(id: 'cocardo', title: 'Cocardo y sus helados', genre: 'Comedia',
+    year: 2026, durationMinutes: 22, posterUrl: 'assets/series/cocardo.jpg',
+    description: 'La recopilación de Cocardo y sus helados en cuatro partes.',
+    episodes: [
+      CatalogEpisode(id: 'cocardo-1', number: 1, title: 'Parte 1', durationMinutes: 6, videoUrl: 'assets/cocardo/parte-1.mp4'),
+      CatalogEpisode(id: 'cocardo-2', number: 2, title: 'Parte 2', durationMinutes: 5, videoUrl: 'assets/cocardo/parte-2.mp4'),
+      CatalogEpisode(id: 'cocardo-3', number: 3, title: 'Parte 3', durationMinutes: 5, videoUrl: 'assets/cocardo/parte-3.mp4'),
+      CatalogEpisode(id: 'cocardo-4', number: 4, title: 'Parte 4', durationMinutes: 6, videoUrl: 'assets/cocardo/parte-4.mp4'),
+    ]),
+  CatalogItem(id: 'stranger-things', title: 'Stranger Things', genre: 'Suspenso', year: 2016, language: 'Inglés', durationMinutes: 50, posterUrl: 'assets/series/stranger-things.jpg'),
+  CatalogItem(id: 'the-office', title: 'The Office', genre: 'Comedia', year: 2005, language: 'Inglés', durationMinutes: 22, posterUrl: 'assets/series/the-office.jpg'),
+  CatalogItem(id: 'avatar', title: 'Avatar: La leyenda de Aang', genre: 'Infantil', year: 2005, language: 'Inglés', durationMinutes: 23, posterUrl: 'assets/series/avatar.jpg'),
 ];

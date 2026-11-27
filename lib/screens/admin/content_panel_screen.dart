@@ -1,3 +1,4 @@
+import '../../widgets/catalog_artwork.dart';
 import 'package:flutter/material.dart';
 import '../../data/catalog_item.dart';
 import '../../state/app_state.dart';
@@ -152,11 +153,7 @@ class _ContentPanelScreenState extends State<ContentPanelScreen> {
                                       : SizedBox(
                                           width: 40,
                                           height: 56,
-                                          child: Image.network(item.posterUrl,
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (_, __, ___) =>
-                                                  const Icon(Icons
-                                                      .broken_image_outlined))),
+                                          child: CatalogArtwork(url: item.posterUrl)),
                                   title: Text(item.title),
                                   subtitle: Text(
                                       '${item.genre} · ${item.year} · ${item.rating}'

@@ -1274,15 +1274,20 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  List<CatalogItem> _withBuiltInSeries(Iterable<CatalogItem> items) => [
+    ...sampleCatalog,
+    ...items.where((item) => !sampleCatalog.any((series) => series.title == item.title)),
+  ];
+
   String? catalogError;
   void _restoreCatalogCache(SharedPreferences prefs) {
     try {
       final raw = prefs.getString('catalogCache');
       if (raw == null) return;
-      _catalog = (jsonDecode(raw) as List).map((e) {
+      _catalog = _withBuiltInSeries((jsonDecode(raw) as List).map((e) {
         final data = Map<String, dynamic>.from(e as Map);
         return CatalogItem.fromJson(data, id: data['id'] as String? ?? '');
-      }).toList();
+      }));
     } catch (_) {}
   }
 
@@ -1299,7 +1304,7 @@ class AppState extends ChangeNotifier {
     try {
       final incoming = await _catalogStore.load();
       await _detectReleases(incoming);
-      _catalog = incoming;
+      _catalog = _withBuiltInSeries(incoming);
       await _cacheCatalog();
       catalogError = null;
     } catch (_) {

@@ -14,7 +14,9 @@ class CatalogArtwork extends StatelessWidget {
         (uri.scheme == 'https' || uri.scheme == 'http');
     return Stack(fit: StackFit.expand, children: [
       const ColoredBox(color: AppColors.surface),
-      if (valid)
+      if (url.startsWith('assets/series/'))
+        Image.asset(url, fit: BoxFit.cover)
+      else if (valid)
         Image.network(
           url,
           fit: BoxFit.cover,

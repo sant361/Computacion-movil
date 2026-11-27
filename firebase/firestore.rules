@@ -25,14 +25,12 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email;
       allow delete: if false;
     }
+    match /accountPlans/{uid} {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && request.resource.data == {'plan': 'Free', 'status': 'Acceso gratuito'};
+    }
     match /subscriptions/{uid} {
-      allow read: if owner(uid);
-      allow create, update: if owner(uid)
-        && request.resource.data.keys().hasOnly(['plan','autoRenew','cancelAtPeriodEnd','updatedAt','cancellationRequestedAt'])
-        && (!('plan' in request.resource.data) || request.resource.data.plan in ['Básico','Estándar','Premium'])
-        && request.resource.data.autoRenew is bool
-        && request.resource.data.cancelAtPeriodEnd is bool;
-      allow delete: if false;
+      allow get: if owner(uid);
     }
     match /users/{uid}/settings/{docId} {
       allow read: if owner(uid);

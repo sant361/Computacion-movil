@@ -1,3 +1,6 @@
+import 'screens/payments/plans_screen.dart';
+import 'screens/payments/subscription_screen.dart';
+import 'screens/player_screen.dart';
 import 'package:flutter/services.dart';
 import 'theme/app_theme.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -37,6 +40,16 @@ class StreamingApp extends StatelessWidget {
               ],
               debugShowCheckedModeBanner: false,
               theme: AppTheme.dark,
+              routes: {
+                '/mi-perfil': (_) => const AppStartup(destination: SubscriptionScreen()),
+                '/pagos': (_) => const AppStartup(destination: PlansScreen()),
+                '/watch': (context) => AppStartup(destination: PlayerScreen(
+                  contentTitle: ModalRoute.of(context)?.settings.arguments as String? ?? 'Cocardo y sus helados')),
+              },
+              onUnknownRoute: (_) => MaterialPageRoute(builder: (context) => Scaffold(
+                appBar: AppBar(title: const Text('Página no encontrada')),
+                body: Center(child: TextButton(onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                  context, '/', (route) => false), child: const Text('Volver al inicio'))))),
               home: const AppStartup(),
             ));
   }
@@ -45,9 +58,10 @@ class StreamingApp extends StatelessWidget {
 /// Carga el estado guardado (tokens, Mi lista) antes de mostrar el Login,
 /// para que la app abra ya con los datos reales del dispositivo.
 class AppStartup extends StatefulWidget {
-  const AppStartup({super.key, this.initialize, this.readyBuilder});
+  const AppStartup({super.key, this.initialize, this.readyBuilder, this.destination});
   final Future<void> Function()? initialize;
   final WidgetBuilder? readyBuilder;
+  final Widget? destination;
 
   @override
   State<AppStartup> createState() => _AppStartupState();
@@ -127,7 +141,7 @@ class _AppStartupState extends State<AppStartup> {
           );
         }
         if (widget.readyBuilder != null) return widget.readyBuilder!(context);
-        return appState.isLoggedIn ? const HomeScreen() : const LoginScreen();
+        return appState.isLoggedIn ? widget.destination ?? const HomeScreen() : const LoginScreen();
       },
     );
   }

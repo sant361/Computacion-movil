@@ -12,6 +12,13 @@ class UserStore {
       _save(user, user.displayName ?? '');
 
   static Future<void> _save(User user, String name) async {
+    final db = FirebaseFirestore.instance;
+    final plan = db.collection('accountPlans').doc(user.uid);
+    await db.runTransaction((tx) async {
+      if (!(await tx.get(plan)).exists) {
+        tx.set(plan, {'plan': 'Free', 'status': 'Acceso gratuito'});
+      }
+    });
     final created = user.metadata.creationTime;
     await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
       'name': name,

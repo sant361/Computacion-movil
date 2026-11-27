@@ -131,6 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: tr(context, 'Más opciones'),
             icon: const Icon(Icons.more_vert),
             onSelected: (value) {
+              if (value == 'subscription') { Navigator.pushNamed(context, '/mi-perfil'); return; }
               final Widget screen;
               switch (value) {
                 case 'menu':
@@ -162,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
               PopupMenuItem(value: 'tokens', child: AppText('Mis tokens')),
               PopupMenuItem(
                 value: 'subscription',
-                child: AppText('Mi suscripción'),
+                child: AppText('Mi Perfil'),
               ),
             ],
           ),
@@ -264,11 +265,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           NavigationDestination(
             icon: const Icon(Icons.person_outline_rounded),
-            label: tr(context, 'Mi espacio'),
+            label: tr(context, 'Mi Perfil'),
           ),
         ],
         selectedIndex: 0,
         onDestinationSelected: (index) {
+          if (index == 3) { Navigator.pushNamed(context, '/mi-perfil'); return; }
           final Widget? screen = switch (index) {
             1 => const SearchScreen(),
             2 => const DownloadsScreen(),
@@ -477,8 +479,9 @@ class _FeaturedCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (item.posterUrl.isNotEmpty)
-                  Positioned.fill(child: CatalogArtwork(url: item.posterUrl)),
+                Positioned.fill(
+                    child:
+                        CatalogArtwork(url: item.posterUrl, title: item.title)),
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -578,10 +581,14 @@ class _FeaturedCard extends StatelessWidget {
                             runSpacing: 8,
                             children: [
                               FilledButton.icon(
-                                onPressed: item.videoUrl.isEmpty && item.episodes.isEmpty
+                                onPressed: item.videoUrl.isEmpty &&
+                                        item.episodes.isEmpty
                                     ? null
-                                    : () => Navigator.push(context, MaterialPageRoute(
-                                        builder: (_) => PlayerScreen(contentTitle: item.title))),
+                                    : () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                            builder: (_) => PlayerScreen(
+                                                contentTitle: item.title))),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: Colors.white,
                                   foregroundColor: AppColors.background,
@@ -719,10 +726,10 @@ class _PosterSection extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                if (item.posterUrl.isNotEmpty)
-                                  Positioned.fill(
-                                      child:
-                                          CatalogArtwork(url: item.posterUrl)),
+                                Positioned.fill(
+                                    child: CatalogArtwork(
+                                        url: item.posterUrl,
+                                        title: item.title)),
                                 Positioned(
                                   left: 11,
                                   top: 11,
@@ -849,9 +856,9 @@ class _ContinueWatchingSection extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              if (item.posterUrl.isNotEmpty)
-                                Positioned.fill(
-                                    child: CatalogArtwork(url: item.posterUrl)),
+                              Positioned.fill(
+                                  child: CatalogArtwork(
+                                      url: item.posterUrl, title: item.title)),
                               Positioned(
                                   right: 0,
                                   top: 0,
@@ -963,8 +970,7 @@ class _CategoryGrid extends StatelessWidget {
                         ),
                       ),
                       child: Stack(fit: StackFit.expand, children: [
-                        if (item.posterUrl.isNotEmpty)
-                          CatalogArtwork(url: item.posterUrl),
+                        CatalogArtwork(url: item.posterUrl, title: item.title),
                         const Center(
                             child: Icon(Icons.play_circle_fill_rounded,
                                 color: Colors.white, size: 36)),

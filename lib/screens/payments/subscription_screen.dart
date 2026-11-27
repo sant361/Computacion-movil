@@ -13,9 +13,11 @@ import '../../state/app_state.dart';
 import '../account/devices_screen.dart';
 import '../account/security_screen.dart';
 import '../auth/login_screen.dart';
-import 'billing_screen.dart';
-import 'payment_methods_screen.dart';
-import 'plans_screen.dart';
+
+String subscriptionPlanFrom(Map<String, dynamic>? subscription) {
+  final plan = subscription?['plan'];
+  return plan is String && plan.trim().isNotEmpty ? plan : 'Free';
+}
 
 /// vistas cuenta, ajustes, suscripcion.
 class SubscriptionScreen extends StatefulWidget {
@@ -31,12 +33,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   static const _accent = AppColors.accent;
   static const _red = AppColors.brand;
 
-  bool _autoRenew = true;
+  String _status = 'Acceso gratuito';
+  bool _loadingSubscription = true;
+  String? _subscriptionError;
+  String _plan = 'Free';
   bool _savingName = false;
   Uint8List? _avatarBytes;
 
-  User? get _user =>
-      FirebaseAuth.instance.currentUser;
+  User? get _user => FirebaseAuth.instance.currentUser;
 
   String get _photoKey =>
       'account_photo:${_user?.uid ?? 'local'}:${appState.activeProfile ?? 'account'}';
@@ -126,6 +130,36 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   void initState() {
     super.initState();
     _loadPhoto();
+    _loadSubscription();
+  }
+
+  Future<void> _loadSubscription() async {
+    final user = _user;
+    if (user == null) {
+      if (mounted) setState(() => _loadingSubscription = false);
+      return;
+    }
+
+    try {
+      final document = await FirebaseFirestore.instance
+          .collection('accountPlans')
+          .doc(user.uid)
+          .get();
+      final data = document.data();
+      if (!mounted) return;
+      setState(() {
+        _plan = subscriptionPlanFrom(data);
+        _status = data?['status'] as String? ?? (_plan == 'Free' ? 'Acceso gratuito' : 'Estado por confirmar');
+        _subscriptionError = null;
+        _loadingSubscription = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _subscriptionError = 'No se pudo cargar el plan. Intenta de nuevo.';
+        _loadingSubscription = false;
+      });
+    }
   }
 
   Future<void> _loadPhoto() async {
@@ -165,62 +199,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         context,
         MaterialPageRoute(builder: (_) => screen),
       );
-
-  Future<void> _cancelPlan() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: _surface,
-        title: const AppText('¿Cancelar tu plan?',
-            style: TextStyle(color: Colors.white)),
-        content: const AppText(
-          'Seguirás con acceso hasta el final del periodo ya pagado. Después no se renovará.',
-          style: TextStyle(color: Colors.white70),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const AppText('Mantener mi plan'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const AppText('Confirmar cancelación',
-                style: TextStyle(color: _red)),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true && mounted) {
-      try {
-        final user = _user;
-        if (user == null) {
-          throw StateError('No hay una sesión autenticada');
-        }
-        await FirebaseFirestore.instance
-            .collection('subscriptions')
-            .doc(user.uid)
-            .set({
-          'cancelAtPeriodEnd': true,
-          'autoRenew': false,
-          'cancellationRequestedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-        if (!mounted) return;
-        setState(() => _autoRenew = false);
-      } catch (_) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content:
-                  AppText('No se pudo cancelar el plan. Intenta de nuevo.')),
-        );
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: AppText('Tu plan se cancelará al final del periodo')),
-      );
-    }
-  }
 
   Future<void> _signOut() async {
     await FirebaseAuth.instance.signOut();
@@ -279,7 +257,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           appBar: AppBar(
             backgroundColor: _background,
             foregroundColor: Colors.white,
-            title: const AppText('Mi perfil',
+            title: const AppText('Mi Perfil',
                 style: TextStyle(fontWeight: FontWeight.w700)),
           ),
           body: SafeArea(
@@ -349,13 +327,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         style: TextButton.styleFrom(foregroundColor: _accent),
                       ),
                       const SizedBox(height: 5),
-                      const AppText('Plan Estándar',
-                          style: TextStyle(
+                      AppText(
+                          _subscriptionError != null
+                              ? 'Plan no disponible'
+                              : _loadingSubscription
+                                  ? 'Cargando plan...'
+                                  : 'Plan $_plan',
+                          style: const TextStyle(
                               color: _accent, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 3),
-                      const AppText('Vencimiento no disponible',
-                          style:
-                              TextStyle(color: Colors.white70, fontSize: 12)),
+                      AppText(
+                          _subscriptionError != null
+                              ? _subscriptionError!
+                              : _status,
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 12)),
                     ],
                   )),
                 ]),
@@ -375,55 +361,44 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const AppText('Estándar',
-                          style: TextStyle(
+                      AppText(
+                          _subscriptionError != null
+                              ? 'Plan no disponible'
+                              : _loadingSubscription
+                                  ? 'Cargando...'
+                                  : _plan,
+                          style: const TextStyle(
                               color: Colors.white,
                               fontSize: 18,
                               fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
-                      const AppText('Fecha de renovación por confirmar',
-                          style: TextStyle(color: Colors.white60)),
+                      AppText(
+                          _subscriptionError != null
+                              ? _subscriptionError!
+                              : _status,
+                          style: const TextStyle(color: Colors.white60)),
                       const SizedBox(height: 12),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        activeTrackColor: _accent,
-                        title: const AppText('Renovación automática',
-                            style: TextStyle(color: Colors.white)),
-                        value: _autoRenew,
-                        onChanged: (value) =>
-                            setState(() => _autoRenew = value),
-                      ),
+                      if (_subscriptionError != null)
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              _loadingSubscription = true;
+                              _subscriptionError = null;
+                            });
+                            _loadSubscription();
+                          },
+                          child: const AppText('Reintentar'),
+                        ),
                       const SizedBox(height: 8),
                       OutlinedButton(
-                        onPressed: () => _open(const PlansScreen()),
+                        onPressed: () => Navigator.pushNamed(context, '/pagos'),
                         style: OutlinedButton.styleFrom(
                             foregroundColor: _accent,
                             side: const BorderSide(color: _accent)),
                         child: const AppText('Cambiar plan'),
                       ),
-                      OutlinedButton(
-                        onPressed: _cancelPlan,
-                        style: OutlinedButton.styleFrom(
-                            foregroundColor: _red,
-                            side: const BorderSide(color: _red)),
-                        child: const AppText('Cancelar plan'),
-                      ),
                     ]),
               ),
-              _sectionTitle('Pagos'),
-              _settingTile(
-                icon: Icons.credit_card_rounded,
-                title: 'Métodos de pago',
-                onTap: () async {
-                  await appState.loadPaymentMethods(_user?.uid ?? 'local');
-                  if (mounted) _open(const PaymentMethodsScreen());
-                },
-              ),
-              const SizedBox(height: 8),
-              _settingTile(
-                  icon: Icons.receipt_long_outlined,
-                  title: 'Facturación',
-                  onTap: () => _open(const BillingScreen())),
               _sectionTitle('Cuenta y seguridad'),
               _settingTile(
                   icon: Icons.shield_outlined,

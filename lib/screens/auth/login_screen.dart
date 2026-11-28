@@ -91,7 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await UserStore.touchOnLogin(signedIn);
       await appState.login();
       await appState.loadCatalogFromFirestore();
-      await appState.loadProfiles(signedIn.uid);
+      await appState.loadProfiles(signedIn.uid, seedSamples: false);
       await appState.loadParentalSettings(signedIn.uid);
       await appState.loadAdminStatus(signedIn.uid);
       await appState.syncAccountSettings(signedIn.uid);

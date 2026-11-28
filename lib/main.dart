@@ -105,7 +105,7 @@ class _AppStartupState extends State<AppStartup> {
     }
     if (appState.isLoggedIn) {
       final uid = user!.uid;
-      await appState.loadProfiles(uid);
+      await appState.loadProfiles(uid, seedSamples: false);
       await appState.loadParentalSettings(uid);
       if (!mediaOffline) {
         await Future.wait([

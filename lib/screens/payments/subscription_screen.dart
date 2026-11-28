@@ -45,6 +45,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   String get _photoKey =>
       'account_photo:${_user?.uid ?? 'local'}:${appState.activeProfile ?? 'account'}';
 
+  String get _profileTitle {
+    final profile = appState.activeProfile?.trim();
+    return profile != null && profile.isNotEmpty ? profile : _displayEmail;
+  }
+
   String get _displayEmail {
     final name = _user?.displayName?.trim();
     if (name != null && name.isNotEmpty) return name;
@@ -338,19 +343,24 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AppText(_displayEmail,
+                      AppText(_profileTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                               color: Colors.white,
                               fontSize: 20,
                               fontWeight: FontWeight.w800)),
+                      AppText(_displayEmail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: Colors.white60, fontSize: 12)),
                       TextButton.icon(
                         onPressed:
                             _savingName || _user == null ? null : _editName,
                         icon: const Icon(Icons.edit_outlined, size: 16),
                         label: AppText(
-                            _savingName ? 'Guardando...' : 'Editar nombre'),
+                            _savingName ? 'Guardando...' : 'Editar nombre de la cuenta'),
                         style: TextButton.styleFrom(foregroundColor: _accent),
                       ),
                       const SizedBox(height: 5),

@@ -37,7 +37,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       final uid = Firebase.apps.isEmpty
           ? 'local'
           : FirebaseAuth.instance.currentUser?.uid ?? 'local';
-      await appState.loadProfiles(uid);
+      await appState.loadProfiles(uid, seedSamples: false);
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -57,10 +57,14 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
     });
     try {
       await action();
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
-          _error = 'No se pudo guardar el cambio.';
+          _error = e is StateError
+              ? e.message
+              : e is ArgumentError
+                  ? '${e.message}'
+                  : 'No se pudo guardar el cambio.';
           _retry = () => _save(action);
         });
       }

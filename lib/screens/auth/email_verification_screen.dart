@@ -168,7 +168,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
       await UserStore.touchOnLogin(fresh);
       await appState.login();
       await appState.loadCatalogFromFirestore();
-      await appState.loadProfiles(fresh.uid);
+      await appState.loadProfiles(fresh.uid, seedSamples: false);
       await appState.loadParentalSettings(fresh.uid);
       await appState.loadAdminStatus(fresh.uid);
       await appState.syncAccountSettings(fresh.uid);

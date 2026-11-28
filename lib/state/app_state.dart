@@ -606,9 +606,10 @@ class AppState extends ChangeNotifier {
     if (pin != null && pin.isNotEmpty && !RegExp(r'^\d{4,6}$').hasMatch(pin)) {
       throw ArgumentError('El PIN debe tener de 4 a 6 dígitos.');
     }
-    final willBeChild = isChild ?? old.isChild;
+    final becomingChild = (isChild ?? old.isChild) && !old.isChild;
     final removingAdultPin = !old.isChild && old.hasPin && pin == '';
-    if ((willBeChild || removingAdultPin) &&
+    // Poner o cambiar el PIN de un perfil que ya es infantil siempre se permite.
+    if ((becomingChild || removingAdultPin) &&
         !_profiles.any((other) =>
             other != name &&
             !profileDetails(other).isChild &&
@@ -1385,7 +1386,7 @@ class AppState extends ChangeNotifier {
   /// Carga los perfiles guardados para [userId] (y cuál queda activo).
   /// Si es la primera vez, crea los 3 perfiles de muestra de siempre
   /// para que la pantalla no empiece vacía.
-  Future<void> loadProfiles(String userId) async {
+  Future<void> loadProfiles(String userId, {bool seedSamples = true}) async {
     _stopProfileSync();
     _stopProgressSync();
     final changingUser = _profileUserId != userId;
@@ -1393,12 +1394,17 @@ class AppState extends ChangeNotifier {
     _profileUserId = userId;
     final prefs = _prefs ??= await SharedPreferences.getInstance();
     _loadWatchHistory(prefs);
-    _profiles =
-        prefs.getStringList(_profilesKey(userId)) ?? ['Ana', 'Luis', 'Kids'];
+    _profiles = prefs.getStringList(_profilesKey(userId)) ??
+        (seedSamples ? ['Ana', 'Luis', 'Kids'] : <String>[]);
     _activeProfile = prefs.getString(_activeProfileKey(userId)) ??
         (_profiles.isNotEmpty ? _profiles.first : null);
     await _loadLibrary();
     await _loadProfileDetails();
+    // Una cuenta sin perfiles debe crear el primero antes de usar la app.
+    if (_profiles.isEmpty) {
+      _activeProfile = null;
+      _selectionRequired = true;
+    }
     notifyListeners();
     await _persistProfiles();
     if (_hasLocalProgress(userId)) _startProgressSync();
@@ -1578,12 +1584,20 @@ class AppState extends ChangeNotifier {
       await _persistProfiles();
       return;
     }
-    if (profileLocked || profileDetails(_activeProfile ?? '').isChild) {
+    final firstProfile = _profiles.isEmpty;
+    if (!firstProfile &&
+        (profileLocked || profileDetails(_activeProfile ?? '').isChild)) {
       throw StateError('Usa un perfil adulto para crear perfiles.');
     }
     _profiles.add(trimmed);
     await _saveProfile(ProfileDetails(
         name: trimmed, updatedAt: DateTime.now().microsecondsSinceEpoch));
+    if (firstProfile) {
+      _activeProfile = trimmed;
+      _selectionRequired = false;
+      _leavingChild = false;
+      _unlockedProfiles.add(trimmed);
+    }
     notifyListeners();
     await _persistProfiles();
   }

@@ -82,6 +82,24 @@ void main() {
     expect(state.catalog.any((i) => i.rating == '+18'), isTrue);
     state.dispose();
   });
+  test('se puede poner PIN a Kids sin PIN de adulto', () async {
+    final state = AppState();
+    await state.loadProfiles('cuenta-kids-pin');
+    await state.configureProfile('Kids', pin: '4321');
+    expect(state.profileDetails('Kids').hasPin, isTrue);
+    state.dispose();
+  });
+  test('cuenta nueva sin perfiles de muestra crea el primero', () async {
+    final state = AppState();
+    await state.loadProfiles('cuenta-vacia', seedSamples: false);
+    expect(state.profiles, isEmpty);
+    expect(state.profileLocked, isTrue);
+    await state.addProfile('Santiago');
+    expect(state.profiles, ['Santiago']);
+    expect(state.activeProfile, 'Santiago');
+    expect(state.profileLocked, isFalse);
+    state.dispose();
+  });
   test('perfiles y avatares llegan al segundo dispositivo sin cruzar cuentas',
       () async {
     final store = MemoryProfiles();

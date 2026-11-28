@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 final _emailCharactersPattern = RegExp(r'^[A-Za-z0-9._@]*$');
 final _nameCharactersPattern = RegExp(r'^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]*$');
 final _whitespacePattern = RegExp(r'\s');
-const _allowedEmailDomains = {'gmail.com', 'hotmail.com', 'outlook.com'};
+const _allowedEmailDomains = {'gmail.com', 'hotmail.com', 'outlook.com', 'icloud.com'};
 
 class RestrictedCharactersFormatter extends TextInputFormatter {
   RestrictedCharactersFormatter(this.allowedText, {this.onRejected});
@@ -41,7 +41,7 @@ TextInputFormatter noWhitespaceFormatter({void Function()? onRejected}) =>
     );
 
 final _emailPattern = RegExp(
-  r'^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*@(gmail|hotmail|outlook)\.com$',
+  r'^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*@(gmail|hotmail|outlook|icloud)\.com$',
   caseSensitive: false,
 );
 final _namePattern = RegExp(r'^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]{1,30}$');
@@ -68,7 +68,7 @@ String? validateEmailAddress(
   }
   if (value == null || value.isEmpty) return 'Ingresa tu correo';
   if (!hasAllowedEmailDomain(value)) {
-    return 'El correo debe terminar en @gmail.com, @hotmail.com o @outlook.com.';
+    return 'El correo debe terminar en @gmail.com, @hotmail.com, @outlook.com o @icloud.com.';
   }
   if (!isAllowedEmailAddress(value)) return 'Escribe un correo válido.';
   return null;

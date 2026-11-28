@@ -6,6 +6,9 @@ void main() {
     expect(isAllowedEmailAddress('maria.lopez_2@gmail.com'), isTrue);
     expect(isAllowedEmailAddress('user_7@HOTMAIL.COM'), isTrue);
     expect(isAllowedEmailAddress('name@outlook.com'), isTrue);
+    expect(isAllowedEmailAddress('ana@icloud.com'), isTrue);
+    expect(validateEmailAddress('ana@ICLOUD.COM'), isNull);
+    expect(isAllowedEmailAddress('ana@icloud.com.ejemplo.com'), isFalse);
 
     expect(isAllowedEmailAddress('user+tag@gmail.com'), isFalse);
     expect(isAllowedEmailAddress('name@proton.me'), isFalse);
@@ -24,7 +27,7 @@ void main() {
   test('email validation distinguishes bad characters from bad domains', () {
     expect(
       validateEmailAddress('ana@x.com'),
-      'El correo debe terminar en @gmail.com, @hotmail.com o @outlook.com.',
+      'El correo debe terminar en @gmail.com, @hotmail.com, @outlook.com o @icloud.com.',
     );
     expect(
       validateEmailAddress("ana'@gmail.com"),

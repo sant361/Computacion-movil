@@ -45,7 +45,7 @@ void main() {
         findsOneWidget);
     expect(
       find.text(
-          'El correo debe terminar en @gmail.com, @hotmail.com o @outlook.com.'),
+          'El correo debe terminar en @gmail.com, @hotmail.com, @outlook.com o @icloud.com.'),
       findsOneWidget,
     );
   });

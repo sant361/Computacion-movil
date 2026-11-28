@@ -371,10 +371,10 @@ const Map<String, Map<String, String>> _translations = {
     "fr":
         "Avant @, utilisez uniquement des lettres, chiffres, points (.) et tirets bas (_)."
   },
-  "El correo debe terminar en @gmail.com, @hotmail.com o @outlook.com.": {
-    "en": "The email must end in @gmail.com, @hotmail.com, or @outlook.com.",
+  "El correo debe terminar en @gmail.com, @hotmail.com, @outlook.com o @icloud.com.": {
+    "en": "The email must end in @gmail.com, @hotmail.com, @outlook.com, or @icloud.com.",
     "fr":
-        "L’adresse e-mail doit se terminer par @gmail.com, @hotmail.com ou @outlook.com."
+        "L’adresse e-mail doit se terminer par @gmail.com, @hotmail.com, @outlook.com ou @icloud.com."
   },
   "Escribe un correo válido.": {
     "en": "Enter a valid email address.",
